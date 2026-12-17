@@ -67,6 +67,7 @@ form.add{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:20px
 .wide{grid-column:1/-1}
 .cal{margin:0 0 24px;display:grid;gap:8px}
 .cal p{margin:0;color:var(--mute)}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 @media(min-width:1000px){.bikes{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.bikes .bike{margin:0}.hero h2{font-size:1.4rem}}
 @media(min-width:640px){.bike{border-radius:6px;overflow:hidden}main{padding:0 20px}#msg p,.note{padding:0}}
 @media(max-width:639px){
@@ -90,22 +91,121 @@ header{padding-left:16px;padding-right:16px;min-height:68px}
 <body>
 <header id="top"><h1>Fietsonderhoud</h1></header>
 <main>
-<div id="msg" role="status"><p>Fietsen ophalen uit Strava…</p></div>
+<div id="msg" role="status"><p>…</p></div>
 <div id="alert"></div><div id="view"></div>
 </main><script>
 const $=id=>document.getElementById(id);
-const DEF=[['Ketting',3000,0],['Cassette',9000,0],['Voorband',5000,0],['Achterband',3500,0],['Remblokken',3000,0],['Remvloeistof',0,24]];
+/* ---------- teksten: [nederlands, engels] ---------- */
+const D={
+title:['Fietsonderhoud','Bike maintenance'],
+loading_bikes:['Fietsen ophalen uit Strava…','Loading bikes from Strava…'],
+save_fail:['Opslaan lukte niet. Probeer het opnieuw.','Saving failed. Try again.'],
+back:['Terug','Back'],
+km_over:['{0} km over tijd','{0} km overdue'],
+days_over:['{0} dagen over tijd','{0} days overdue'],
+due_days:['onderhoud over {0} dagen','service due in {0} days'],
+due_km:['onderhoud over {0} km','service due in {0} km'],
+today:['vandaag','today'],ago1:['1 dag geleden','1 day ago'],agoN:['{0} dagen geleden','{0} days ago'],
+since:[', sindsdien {0} gereden',', {0} ridden since'],
+by_self:['door mijzelf','by myself'],by_pro:['door specialist','by a specialist'],
+at_bike:['bij fietsstand {0} km','at bike odometer {0} km'],
+at_km:['bij {0} km','at {0} km'],
+part_km:[', onderdeel {0} km',', part {0} km'],
+distance:['Afstand: {0} km','Distance: {0} km'],
+g_now:['Nu','Now'],g_service:['onderhoud','service'],g_days:['dagen over','days left'],g_or:['of','or'],g_km:['km over','km left'],
+see_bike:['Bekijk fiets','View bike'],
+t_road:['Racefiets','Road bike'],t_gravel:['Gravelfiets','Gravel bike'],t_bike:['Fiets','Bike'],
+total_km:['{0} km totaal','{0} km total'],
+avg_week:[', gemiddeld {0} km per week in de laatste 90 dagen',', on average {0} km per week over the last 90 days'],
+no_db:['Onderdelen opslaan kan in deze weergave niet. Open de gepubliceerde app terwijl je bent ingelogd.','Saving parts is not possible in this view. Open the published app while signed in.'],
+loading_parts:['Onderdelen laden…','Loading parts…'],
+parts_h:['Onderdelen, volgende onderhoudsbeurt','Parts, next service'],
+overdue:['Over tijd','Overdue'],no_date:['Geen datum','No date'],days_n:['{0} dagen','{0} days'],km_n:['{0} km','{0} km'],
+left_km:['Nog {0} km','{0} km left'],or_w:[' of ',' or '],no_start:['Nog geen startdatum','No start date yet'],
+no_parts:['Nog geen onderdelen. Begin met de standaardset en pas daarna per onderdeel de gereden km aan.','No parts yet. Start with the standard set, then adjust the ridden km per part.'],
+add_std:['Voeg standaardonderdelen toe','Add standard parts'],
+maint_h:['Onderhoud','Maintenance'],show_n:['Aantal tonen','Number to show'],all:['Alle','All'],
+n_of:['{0} van {1} onderhoudsmomenten','{0} of {1} maintenance records'],
+rides_h:['Ritten met deze fiets','Rides on this bike'],rides_load:['Ritten ophalen…','Loading rides…'],
+rides_show:['Aantal ritten tonen','Number of rides to show'],rides_sum:['{0} ritten, samen {1} km','{0} rides, {1} km in total'],
+loading_s:[' (laden…)',' (loading…)'],retry:['Opnieuw proberen','Try again'],
+rides_err:['Ritten ophalen mislukte. Probeer het opnieuw.','Loading rides failed. Try again.'],
+new_part:['Nieuw onderdeel','New part'],already_km:['Al gereden km','Km already ridden'],
+km_int:['Onderhoud na km (0 = geen)','Service after km (0 = none)'],mo_int:['Onderhoud na maanden (0 = geen)','Service after months (0 = none)'],
+add_part:['Onderdeel toevoegen','Add part'],need_int:['Vul een interval in km, in maanden, of allebei.','Enter an interval in km, in months, or both.'],
+ridden_with:['Gereden met dit onderdeel','Ridden with this part'],of_km:['{0} van {1} km','{0} of {1} km'],
+over_limit:['Onderhoud nodig, {0} km over de grens','Service needed, {0} km past the limit'],
+left_calc:['Nog {0} km, datum berekenen…','{0} km left, calculating date…'],
+left_nodate:['Nog {0} km, geen datum te schatten','{0} km left, no date can be estimated'],
+left_around:['Nog {0} km, rond {1}','{0} km left, around {1}'],
+left_2y:['Nog {0} km, over meer dan 2 jaar','{0} km left, in more than 2 years'],
+t_nostart:['Tijdsinterval van {0} maanden: nog geen startdatum','Time interval of {0} months: no start date yet'],
+t_over:['Het tijdsinterval van {0} maanden is verstreken','The {0}-month time interval has passed'],
+t_due:['Uiterlijk {0} ({1} dagen), {2} maanden na het laatste onderhoud','No later than {0} ({1} days), {2} months after the last service'],
+last_maint:['Laatste onderhoud: {0}. {1}','Last service: {0}. {1}'],
+edit:['Aanpassen','Edit'],ridden_km:['Gereden km','Km ridden'],save_changes:['Wijzigingen opslaan','Save changes'],
+what_done:['Wat is er gedaan?','What was done?'],ph_done:['Bijv. ketting vervangen','E.g. chain replaced'],
+date_maint:['Datum onderhoud','Service date'],do_self:['Onderhoud door mijzelf','Serviced by myself'],do_pro:['Onderhoud door specialist','Serviced by a specialist'],
+del:['Verwijderen','Delete'],del_sure:['Tik nogmaals om te verwijderen','Tap again to delete'],
+pick_date:['Kies een datum tot en met vandaag.','Pick a date up to and including today.'],
+since_fail:['De ritten sinds die datum konden niet worden opgehaald, dus er is niets opgeslagen. Probeer het opnieuw.','The rides since that date could not be loaded, so nothing was saved. Try again.'],
+done_h:['Uitgevoerd onderhoud','Maintenance done'],none_yet:['Nog geen onderhoud genoteerd.','No maintenance recorded yet.'],no_desc:['Geen omschrijving','No description'],
+move_h:['Verplaats naar een andere fiets','Move to another bike'],move_to:['Verplaats naar {0}','Move to {0}'],
+cal_conn:['Koppel met Google Agenda','Connect Google Calendar'],
+cal_explain:['Zet de verwachte onderhoudsdata automatisch in je Google Agenda, met een herinnering 7 dagen en 1 dag van tevoren. De afspraken worden bijgewerkt zodra je de app opent.','Automatically put the expected service dates in your Google Calendar, with a reminder 7 days and 1 day before. Events are updated whenever you open the app.'],
+cal_on:['Gekoppeld met Google Agenda.','Connected to Google Calendar.'],cal_now:['Nu bijwerken','Update now'],
+cal_off:['Ontkoppelen en afspraken verwijderen','Disconnect and delete events'],cal_off_sure:['Tik nogmaals om te ontkoppelen','Tap again to disconnect'],
+cal_dl:['Download als agendabestand','Download as calendar file'],cal_busy:['Bezig met bijwerken…','Updating…'],
+cal_done:['Bijgewerkt om {0}: {1} nieuw, {2} verplaatst.','Updated at {0}: {1} new, {2} moved.'],
+cal_ok:['Gecontroleerd om {0}: alles staat al goed in je agenda.','Checked at {0}: everything in your calendar is up to date.'],
+cal_e_conn:['Google Agenda is niet verbonden in Claude. Verbind de connector en probeer het opnieuw.','Google Calendar is not connected in Claude. Connect the connector and try again.'],
+cal_e_perm:['Toegang tot Google Agenda is niet toegestaan.','Access to Google Calendar is not allowed.'],
+cal_e_other:['Bijwerken van Google Agenda mislukte{0}','Updating Google Calendar failed{0}'],
+cal_unl:['Ontkoppeld en alle afspraken uit Google Agenda verwijderd.','Disconnected and removed all events from Google Calendar.'],
+cal_unl_fail:['Ontkoppeld. {0} afspraken konden niet worden verwijderd, verwijder die zelf in Google Agenda.','Disconnected. {0} events could not be removed, delete them yourself in Google Calendar.'],
+ics_none:['Er is nog geen onderhoudsdatum te berekenen. Voeg onderdelen toe met een interval.','No service date can be calculated yet. Add parts with an interval.'],
+ics_ok:['{0} herinneringen klaargezet. Open het bestand om ze in je agenda te zetten.','{0} reminders ready. Open the file to add them to your calendar.'],
+ics_fail:['Het agendabestand kon niet worden bewaard.','The calendar file could not be saved.'],
+ics_name:['Fietsonderhoud agenda.ics','Bike maintenance calendar.ics'],
+ev_title:['Onderhoud {0}: {1}','Service {0}: {1}'],
+ev_km:['Km-interval: {0} km (nog {1} km)','Km interval: {0} km ({1} km left)'],
+ev_time:['Tijdsinterval: {0} maanden (uiterlijk {1})','Time interval: {0} months (no later than {1})'],
+ev_est:['Geschatte datum op basis van je ritten van de laatste 90 dagen.','Estimated date based on your rides of the last 90 days.'],
+ev_auto:[' Automatisch bijgewerkt door Fietsonderhoud.',' Updated automatically by Bike maintenance.'],
+no_strava:['Strava is hier niet bereikbaar. Open de gepubliceerde app in Claude.','Strava is not available here. Open the published app in Claude.'],
+strava_fail:['Strava gaf geen gegevens. Controleer of Strava gekoppeld is, je abonnement actief is en je toegang hebt toegestaan, en herlaad.','Strava returned no data. Check that Strava is connected, your subscription is active and you allowed access, then reload.'],
+no_bikes:['Geen actieve fietsen gevonden. Voeg een fiets toe in Strava en herlaad.','No active bikes found. Add a bike in Strava and reload.'],
+parts_fail:['Onderdelen laden lukte niet. Herlaad de pagina.','Loading parts failed. Reload the page.'],
+settings:['Instellingen','Settings'],language:['Taal','Language'],bikes_shown:['Fietsen tonen','Bikes to show'],
+shown:['Zichtbaar','Shown'],hidden:['Verborgen','Hidden'],
+p_chain:['Ketting','Chain'],p_cassette:['Cassette','Cassette'],p_front:['Voorband','Front tire'],p_rear:['Achterband','Rear tire'],
+p_pads:['Remblokken','Brake pads'],p_fluid:['Remvloeistof','Brake fluid']
+};
+const auto=(navigator.language||'nl').toLowerCase().startsWith('nl')?'nl':'en';
+let lang=auto;
+const t=(k,...a)=>(D[k]?D[k][lang==='nl'?0:1]:k).replace(/\{(\d)\}/g,(_,i)=>a[+i]);
+const loc=()=>lang==='nl'?'nl-NL':'en-GB';
+const nl=n=>Math.round(n).toLocaleString(loc());
+const fdate=(d,o)=>new Date(d).toLocaleDateString(loc(),o);
+const DEF=[['p_chain',3000,0],['p_cassette',9000,0],['p_front',5000,0],['p_rear',3500,0],['p_pads',3000,0],['p_fluid',0,24]];
 const BIKE_SVG='<svg viewBox="0 0 400 220" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="85" cy="145" r="62"/><circle cx="315" cy="145" r="62"/><path d="M85 145 160 145 215 70 300 70 315 145M160 145 130 70 215 70M130 70 120 55M105 55 140 55M300 70 285 45 320 40"/></svg>';
 const PHOTOS={'16877010':'filante.jpg','13689077':'rave.jpg'};
-let sel=null,logOpen=false,cur=null,bikes=[],parts=[],col,mcp,dl,pace={},loaded=false;
+const DEFAULT_HIDDEN=['17547752'];
+let sel=null,logOpen=false,setOpen=false,cur=null,allBikes=[],bikes=[],parts=[],prefs={},col,mcp,dl,pace={},loaded=false;
 let calCfg={on:false},syncing=false,calStatus='',calFailed=false,syncT=null;
 let rides={},ridesOpen=false,ridesShow=25,logShow=10;
 const wide=matchMedia('(min-width:640px)');wide.onchange=()=>render();
-const nl=n=>Math.round(n).toLocaleString('nl-NL');
 const clamp=x=>Math.max(0,Math.min(1,x));
 const isoDay=()=>new Date().toLocaleDateString('sv-SE');
-function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
-function say(t){$('msg').replaceChildren(el('p',t))}
+const hiddenIds=()=>prefs.hidden??DEFAULT_HIDDEN;
+function applyPrefs(){
+  lang=prefs.lang||auto;document.documentElement.lang=lang;document.title=t('title');
+  bikes=allBikes.filter(b=>!hiddenIds().includes(b.id));
+  if(cur&&!bikes.some(b=>b.id===cur)){cur=null;sel=null}
+  bikes.forEach(b=>loadPace(b.id));
+}
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function say(s){$('msg').replaceChildren(el('p',s))}
 async function call(tool,args){
   const r=await mcp.callTool('Strava',tool,args);
   let d=r.payload??r.structuredContent??r.content?.find(c=>c.type==='text')?.text;
@@ -125,10 +225,15 @@ async function loadPace(id){
   }catch(e){pace[id]=-1}
   render();
 }
-async function save(fn){try{await fn()}catch(e){say('Opslaan lukte niet. Probeer het opnieuw.')}}
+async function save(fn){try{await fn()}catch(e){say(t('save_fail'))}}
 const put=(id,data)=>{document.activeElement?.blur();return save(()=>col.doc(id).set(data))};
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function field(label,value,type){const l=el('label',label),i=el('input');i.type=type||'number';i.value=value;i.required=true;if(!type)i.min=0;l.append(i);return[l,i]}
+/* instellingen: taal en zichtbare fietsen */
+function savePrefs(p){
+  prefs={...prefs,...p};applyPrefs();render();
+  if(col)save(()=>col.doc('_prefs').set({hidden:hiddenIds(),lang:prefs.lang||null}));
+}
 /* referentiedatum voor het tijdsinterval: laatste onderhoud, anders de startdatum */
 function refDate(p){const l=p.log||[];return l.length?l[l.length-1].date:(p.sinceDate||null)}
 /* alles wat we over een onderdeel willen weten, op km en op tijd */
@@ -153,25 +258,27 @@ function level(p,b){
   return i.r<=.2||(i.days!=null&&i.days<=30)?'soon':'ok';
 }
 function dueText(i){
-  if(i.over)return i.kmOn&&i.left<=0?`${nl(-i.left)} km over tijd`:`${nl(-i.tDays)} dagen over tijd`;
-  return i.limit==='tijd'?`onderhoud over ${nl(i.tDays)} dagen`:`onderhoud over ${nl(i.left)} km`;
+  if(i.over)return i.kmOn&&i.left<=0?t('km_over',nl(-i.left)):t('days_over',nl(-i.tDays));
+  return i.limit==='tijd'?t('due_days',nl(i.tDays)):t('due_km',nl(i.left));
 }
 function ago(date){
   const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
   const n=Math.round((day(new Date())-day(new Date(date)))/864e5);
-  return n<=0?'vandaag':n===1?'1 dag geleden':`${nl(n)} dagen geleden`;
+  return n<=0?t('today'):n===1?t('ago1'):t('agoN',nl(n));
 }
-const since=h=>`, sindsdien ${nl(Math.max(0,bikes.find(x=>x.id===cur).km-h.km))} km gereden`;
-function paint(t){const p=el('p');t.split(/(?<=sindsdien )([\d.]+ km)(?= gereden)/).forEach((s,i)=>p.append(i%2?el('span',s,'km'):s));return p}
-const lineOf=h=>`${h.what?h.what+', ':''}${new Date(h.date).toLocaleDateString('nl-NL')} door ${h.by==='zelf'?'mijzelf':'specialist'}, bij fietsstand ${nl(h.km)} km${since(h)}`;
+/* km sinds het onderhoud; alleen als dat op deze fiets was. \u0001..\u0002 markeert het getal voor de paarse kleur */
+const since=h=>{const bk=bikes.find(x=>x.id===cur);if(!bk||(h.bike&&h.bike!==cur))return '';return t('since','\u0001'+nl(Math.max(0,bk.km-h.km))+' km\u0002')};
+function paint(s){const p=el('p');s.split(/\u0001(.*?)\u0002/).forEach((x,i)=>p.append(i%2?el('span',x,'km'):x));return p}
+const who=h=>t(h.by==='zelf'?'by_self':'by_pro');
+const lineOf=h=>`${h.what?h.what+', ':''}${fdate(h.date)} ${who(h)}, ${t('at_bike',nl(h.km))}${since(h)}`;
 function bar(r,lv){
-  const t=el('div',null,'track'),f=el('i');t.style.setProperty('--c',`var(--${lv})`);
+  const tr=el('div',null,'track'),f=el('i');tr.style.setProperty('--c',`var(--${lv})`);
   f.style.width=r*100+'%';
   f.style.background='linear-gradient(90deg,#ff1744,#ffe600 35%,#5cf070 65%)';
   f.style.backgroundSize=r>0?100/r+'% 100%':'0 0';
-  t.append(f);
-  if(r>0){const m=el('b');m.style.left=r*100+'%';t.append(m)}
-  return t;
+  tr.append(f);
+  if(r>0){const m=el('b');m.style.left=r*100+'%';tr.append(m)}
+  return tr;
 }
 function ring(r,big,small){
   const e=el('div',null,'ring'),a=r*360;
@@ -180,7 +287,7 @@ function ring(r,big,small){
 }
 function setHeader(title,back){
   const h=$('top');h.replaceChildren();
-  if(back){const b=el('button','‹','back');b.setAttribute('aria-label','Terug');b.onclick=back;h.append(b)}
+  if(back){const b=el('button','‹','back');b.setAttribute('aria-label',t('back'));b.onclick=back;h.append(b)}
   h.append(el('h1',title));
 }
 function alerts(){
@@ -199,6 +306,7 @@ function dueDate(i){
   const c=[i.kmDays,i.tDays].filter(x=>x!=null);
   return c.length?new Date(Date.now()+Math.min(...c)*864e5):null;
 }
+const whyLines=(p,i)=>[i.kmOn?t('ev_km',nl(p.interval),nl(Math.max(0,i.left))):'',i.due?t('ev_time',p.months,fdate(i.due)):'',t('ev_est')+t('ev_auto')].filter(Boolean);
 const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
 const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 function buildIcs(){
@@ -208,9 +316,8 @@ function buildIcs(){
   bikes.forEach(b=>parts.filter(p=>p.bike===b.id).forEach(p=>{
     const i=info(p,b),d=dueDate(i);if(!d)return;n++;
     const end=new Date(d);end.setDate(end.getDate()+1);
-    const title=`Onderhoud ${b.name}: ${p.name}`;
-    const why=[i.kmOn?`Km-interval: ${nl(p.interval)} km (nog ${nl(Math.max(0,i.left))} km)`:'',i.due?`Tijdsinterval: ${p.months} maanden (uiterlijk ${i.due.toLocaleDateString('nl-NL')})`:'','Geschatte datum op basis van je ritten van de laatste 90 dagen.'].filter(Boolean).join('\n');
-    L.push('BEGIN:VEVENT',`UID:${p.id}@fietsonderhoud`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(end)}`,`SUMMARY:${icsEsc(title)}`,`DESCRIPTION:${icsEsc(why)}`,'TRANSP:TRANSPARENT',
+    const title=t('ev_title',b.name,p.name);
+    L.push('BEGIN:VEVENT',`UID:${p.id}@fietsonderhoud`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(end)}`,`SUMMARY:${icsEsc(title)}`,`DESCRIPTION:${icsEsc(whyLines(p,i).join('\n'))}`,'TRANSP:TRANSPARENT',
       'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:-P7D','END:VALARM',
       'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:-P1D','END:VALARM','END:VEVENT');
   }));
@@ -219,33 +326,32 @@ function buildIcs(){
 }
 async function exportIcs(btn){
   const{n,text}=buildIcs();
-  if(!n){say('Er is nog geen onderhoudsdatum te berekenen. Voeg onderdelen toe met een interval.');return}
+  if(!n){say(t('ics_none'));return}
   btn.disabled=true;
   try{
-    await dl.save({filename:'Fietsonderhoud agenda.ics',data:new Blob([text],{type:'text/calendar'})});
-    say(`${n} herinneringen klaargezet. Open het bestand om ze in je agenda te zetten.`);
-  }catch(e){if(e?.code!=='declined')say('Het agendabestand kon niet worden bewaard.')}
+    await dl.save({filename:t('ics_name'),data:new Blob([text],{type:'text/calendar'})});
+    say(t('ics_ok',n));
+  }catch(e){if(e?.code!=='declined')say(t('ics_fail'))}
   btn.disabled=false;
 }
 /* ---------- Google Agenda (automatisch) ---------- */
 const gcal=(tool,args)=>mcp.callTool('Google Calendar',tool,args).then(r=>{const d=r.payload??r.structuredContent??r.content?.find(c=>c.type==='text')?.text;return typeof d==='string'?JSON.parse(d):d});
 const isoD=d=>d.toLocaleDateString('sv-SE');
-const whyText=(p,i)=>[i.kmOn?`Km-interval: ${nl(p.interval)} km (nog ${nl(Math.max(0,i.left))} km)`:'',i.due?`Tijdsinterval: ${p.months} maanden (uiterlijk ${i.due.toLocaleDateString('nl-NL')})`:'','Geschatte datum op basis van je ritten van de laatste 90 dagen. Automatisch bijgewerkt door Fietsonderhoud.'].filter(Boolean);
 function eventArgs(b,p,i,d){
   const end=new Date(d);end.setDate(end.getDate()+1);
-  return{summary:`Onderhoud ${b.name}: ${p.name}`,description:whyText(p,i).join('<br>'),startTime:isoD(d)+'T00:00:00',endTime:isoD(end)+'T00:00:00',allDay:true,availability:'AVAILABILITY_FREE',notificationLevel:'NONE',overrideReminders:[{method:'popup',minutes:10080},{method:'popup',minutes:1440}]};
+  return{summary:t('ev_title',b.name,p.name),description:whyLines(p,i).join('<br>'),startTime:isoD(d)+'T00:00:00',endTime:isoD(end)+'T00:00:00',allDay:true,availability:'AVAILABILITY_FREE',notificationLevel:'NONE',overrideReminders:[{method:'popup',minutes:10080},{method:'popup',minutes:1440}]};
 }
 function calErr(e){
-  if(['server_not_connected','server_not_found','needs_reauth'].includes(e?.code))return 'Google Agenda is niet verbonden in Claude. Verbind de connector en probeer het opnieuw.';
-  if(['not_granted','consent_required','approval_required','blocked_by_policy'].includes(e?.code))return 'Toegang tot Google Agenda is niet toegestaan.';
-  return 'Bijwerken van Google Agenda mislukte'+(e?.message?': '+e.message:'.');
+  if(['server_not_connected','server_not_found','needs_reauth'].includes(e?.code))return t('cal_e_conn');
+  if(['not_granted','consent_required','approval_required','blocked_by_policy'].includes(e?.code))return t('cal_e_perm');
+  return t('cal_e_other',e?.message?': '+e.message:'.');
 }
-function setStat(t){calStatus=t;const s=$('calstat');if(s)s.textContent=t}
+function setStat(s){calStatus=s;const x=$('calstat');if(x)x.textContent=s}
 function scheduleSync(){clearTimeout(syncT);syncT=setTimeout(()=>syncAll(false),1500)}
 async function syncAll(manual){
   if(syncing||!calCfg.on||!col||!loaded||(calFailed&&!manual))return;
   if(!manual&&bikes.some(b=>pace[b.id]==null))return;
-  syncing=true;if(manual)setStat('Bezig met bijwerken…');
+  syncing=true;if(manual)setStat(t('cal_busy'));
   let made=0,moved=0;
   try{
     for(const b of bikes)for(const p of parts.filter(x=>x.bike===b.id)){
@@ -264,8 +370,8 @@ async function syncAll(manual){
         }
       }
     }
-    const t=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
-    setStat(made+moved?`Bijgewerkt om ${t}: ${made} nieuw, ${moved} verplaatst.`:`Gecontroleerd om ${t}: alles staat al goed in je agenda.`);
+    const tm=new Date().toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});
+    setStat(made+moved?t('cal_done',tm,made,moved):t('cal_ok',tm));
   }catch(e){calFailed=true;setStat(calErr(e))}
   syncing=false;
 }
@@ -275,7 +381,7 @@ async function enableCal(){
   render();syncAll(true);
 }
 async function disableCal(btn){
-  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Tik nogmaals om te ontkoppelen';return}
+  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent=t('cal_off_sure');return}
   btn.disabled=true;let fail=0;
   for(const p of parts.filter(x=>x.cal)){
     try{await gcal('delete_event',{eventId:p.cal.id,notificationLevel:'NONE'})}catch(e){fail++}
@@ -283,51 +389,68 @@ async function disableCal(btn){
   }
   calCfg={on:false};calStatus='';
   await save(()=>col.doc('_cal').set({on:false}));
-  say(fail?`Ontkoppeld. ${fail} afspraken konden niet worden verwijderd, verwijder die zelf in Google Agenda.`:'Ontkoppeld en alle afspraken uit Google Agenda verwijderd.');
+  say(fail?t('cal_unl_fail',fail):t('cal_unl'));
   render();
 }
 function calBox(){
   const box=el('div',null,'cal');
   if(!calCfg.on){
-    const b=el('button','Koppel met Google Agenda','btn main');b.onclick=enableCal;
-    box.append(b,el('p','Zet de verwachte onderhoudsdata automatisch in je Google Agenda, met een herinnering 7 dagen en 1 dag van tevoren. De afspraken worden bijgewerkt zodra je de app opent.'));
+    const b=el('button',t('cal_conn'),'btn main');b.onclick=enableCal;
+    box.append(b,el('p',t('cal_explain')));
   }else{
-    const st=el('p',calStatus||'Gekoppeld met Google Agenda.');st.id='calstat';
-    const now=el('button','Nu bijwerken','btn main'),off=el('button','Ontkoppelen en afspraken verwijderen','btn');
+    const st=el('p',calStatus||t('cal_on'));st.id='calstat';
+    const now=el('button',t('cal_now'),'btn main'),off=el('button',t('cal_off'),'btn');
     now.onclick=()=>{calFailed=false;syncAll(true)};off.onclick=()=>disableCal(off);
     box.append(st,now,off);
   }
-  if(dl){const f=el('button','Download als agendabestand','btn');f.onclick=()=>exportIcs(f);box.append(f)}
+  if(dl){const f=el('button',t('cal_dl'),'btn');f.onclick=()=>exportIcs(f);box.append(f)}
   return box;
 }
 /* ---------- overzicht ---------- */
+const typeName=b=>t({Road:'t_road',Gravel:'t_gravel'}[b.ft]||'t_bike');
+function settingsBox(){
+  const box=el('details',null,'panel');box.open=setOpen;box.ontoggle=()=>setOpen=box.open;
+  box.append(el('summary',t('settings')));
+  box.append(el('p',t('language'),'sub'));
+  const lc=el('div',null,'chips');
+  [['nl','Nederlands'],['en','English']].forEach(([k,n])=>{const c=el('button',n,'chip'+(k===lang?' on':''));c.onclick=()=>savePrefs({lang:k});lc.append(c)});
+  box.append(lc,el('p',t('bikes_shown'),'sub'));
+  allBikes.forEach(b=>{
+    const hid=hiddenIds().includes(b.id),row=el('div',null,'setrow');
+    const c=el('button',t(hid?'hidden':'shown'),'chip'+(hid?'':' on'));
+    c.onclick=()=>savePrefs({hidden:hid?hiddenIds().filter(x=>x!==b.id):[...hiddenIds(),b.id]});
+    row.append(el('span',b.name),c);box.append(row);
+  });
+  return box;
+}
 function overview(v){
-  setHeader('Fietsonderhoud');
+  setHeader(t('title'));
   const grid=el('div',null,'bikes');
   bikes.forEach(b=>{
     const mine=parts.filter(p=>p.bike===b.id),card=el('section',null,'bike');
     const hero=el('div',null,'hero');
     if(PHOTOS[b.id]){hero.classList.add('photo');hero.style.setProperty('--img',`url(${PHOTOS[b.id]})`)}else hero.insertAdjacentHTML('afterbegin',BIKE_SVG);
-    hero.append(el('h2',b.name),el('p',b.type,'meta'),el('p',`Afstand: ${nl(b.km)} km`,'meta'));
+    hero.append(el('h2',b.name),el('p',typeName(b),'meta'),el('p',t('distance',nl(b.km)),'meta'));
     if(loaded&&mine.length){
       const all=mine.map(p=>info(p,b));
       const g=el('div',null,'gauges');
-      if(all.some(i=>i.over))g.append(ring(0,'Nu','onderhoud'));
+      if(all.some(i=>i.over))g.append(ring(0,t('g_now'),t('g_service')));
       else{
         const d=all.filter(i=>i.days!=null).sort((x,y)=>x.days-y.days)[0];
         const k=all.filter(i=>i.kmOn).sort((x,y)=>x.kmR-y.kmR)[0];
-        if(d)g.append(ring(d.r,nl(d.days),'dagen over'));
-        if(d&&k)g.append(el('span','of','or'));
-        if(k)g.append(ring(k.kmR,nl(k.left),'km over'));
+        if(d)g.append(ring(d.r,nl(d.days),t('g_days')));
+        if(d&&k)g.append(el('span',t('g_or'),'or'));
+        if(k)g.append(ring(k.kmR,nl(k.left),t('g_km')));
       }
       hero.append(g);
     }
-    const go=el('button',null,'go');go.append(el('span','Bekijk fiets'),el('span','→'));
+    const go=el('button',null,'go');go.append(el('span',t('see_bike')),el('span','→'));
     go.onclick=()=>{cur=b.id;sel=null;render();scrollTo(0,0)};
     card.append(hero,go);grid.append(card);
   });
   v.append(grid);
   const c=calBox();if(c&&loaded&&parts.length)v.append(c);
+  v.append(settingsBox());
 }
 /* ---------- onderdeel ---------- */
 function detail(p,b){
@@ -335,29 +458,29 @@ function detail(p,b){
   const base={bike:p.bike,name:p.name,log,months:p.months||0,...(p.sinceDate?{sinceDate:p.sinceDate}:{}),...(p.cal?{cal:p.cal}:{})};
   const box=el('section',null,'panel');
   box.append(el('h3',p.name));
-  const s1=el('div',null,'stat');s1.append(el('span','Gereden met dit onderdeel'),el('span',i.kmOn?`${nl(i.used)} van ${nl(p.interval)} km`:`${nl(i.used)} km`));
+  const s1=el('div',null,'stat');s1.append(el('span',t('ridden_with')),el('span',i.kmOn?t('of_km',nl(i.used),nl(p.interval)):t('km_n',nl(i.used))));
   box.append(s1,bar(i.r,lv));
   const rate=pace[b.id];
   if(i.kmOn){
     let when;
-    if(i.left<=0)when=`Onderhoud nodig, ${nl(-i.left)} km over de grens`;
-    else if(rate==null)when=`Nog ${nl(i.left)} km, datum berekenen…`;
-    else if(rate<=0)when=`Nog ${nl(i.left)} km, geen datum te schatten`;
-    else{const days=i.left/rate*7;when=`Nog ${nl(i.left)} km, `+(days>730?'over meer dan 2 jaar':'rond '+new Date(Date.now()+days*864e5).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}))}
+    if(i.left<=0)when=t('over_limit',nl(-i.left));
+    else if(rate==null)when=t('left_calc',nl(i.left));
+    else if(rate<=0)when=t('left_nodate',nl(i.left));
+    else{const days=i.left/rate*7;when=days>730?t('left_2y',nl(i.left)):t('left_around',nl(i.left),fdate(Date.now()+days*864e5,{day:'numeric',month:'long',year:'numeric'}))}
     box.append(el('p',when));
   }
   if(p.months>0){
-    box.append(el('p',i.tDays==null?`Tijdsinterval van ${p.months} maanden: nog geen startdatum`:i.tDays<=0?`Het tijdsinterval van ${p.months} maanden is verstreken`:`Uiterlijk ${i.due.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})} (${nl(i.tDays)} dagen), ${p.months} maanden na het laatste onderhoud`));
+    box.append(el('p',i.tDays==null?t('t_nostart',p.months):i.tDays<=0?t('t_over',p.months):t('t_due',fdate(i.due,{day:'numeric',month:'long',year:'numeric'}),nl(i.tDays),p.months)));
   }
-  if(log.length)box.append(paint('Laatste onderhoud: '+ago(log[log.length-1].date)+'. '+lineOf(log[log.length-1])));
-  const det=el('details'),ed=el('div',null,'edit');det.append(el('summary','Aanpassen'),ed);
-  const[a,ai]=field('Gereden km',Math.round(i.used)),[z,zi]=field('Onderhoud na km (0 = geen)',p.interval||0),[m,mi]=field('Onderhoud na maanden (0 = geen)',p.months||0);
+  if(log.length)box.append(paint(t('last_maint',ago(log[log.length-1].date),lineOf(log[log.length-1]))));
+  const det=el('details'),ed=el('div',null,'edit');det.append(el('summary',t('edit')),ed);
+  const[a,ai]=field(t('ridden_km'),Math.round(i.used)),[z,zi]=field(t('km_int'),p.interval||0),[m,mi]=field(t('mo_int'),p.months||0);
   m.className='wide';
-  const ok=el('button','Wijzigingen opslaan','btn'),self=el('button','Onderhoud door mijzelf','btn main'),pro=el('button','Onderhoud door specialist','btn main'),del=el('button','Verwijderen','btn');
-  const[w,wi]=field('Wat is er gedaan?','','text');wi.maxLength=200;wi.placeholder='Bijv. ketting vervangen';w.className='wide';
-  const today=isoDay(),[dl2,di]=field('Datum onderhoud',today,'date');di.max=today;dl2.className='wide';
+  const ok=el('button',t('save_changes'),'btn'),self=el('button',t('do_self'),'btn main'),pro=el('button',t('do_pro'),'btn main'),del=el('button',t('del'),'btn');
+  const[w,wi]=field(t('what_done'),'','text');wi.maxLength=200;wi.placeholder=t('ph_done');w.className='wide';
+  const today=isoDay(),[dl2,di]=field(t('date_maint'),today,'date');di.max=today;dl2.className='wide';
   const done=async by=>{
-    const day=di.value;if(!day||day>today){say('Kies een datum tot en met vandaag.');return}
+    const day=di.value;if(!day||day>today){say(t('pick_date'));return}
     self.disabled=pro.disabled=true;let after=0;
     if(day<today)try{
       const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+1);
@@ -368,28 +491,45 @@ function detail(p,b){
         if(!d.has_next_page)break;offset=d.next_offset;
       }
       if(d.has_next_page)throw 0;
-    }catch(e){self.disabled=pro.disabled=false;say('De ritten sinds die datum konden niet worden opgehaald, dus er is niets opgeslagen. Probeer het opnieuw.');return}
+    }catch(e){self.disabled=pro.disabled=false;say(t('since_fail'));return}
     const km=b.km-after/1000,date=day+'T12:00:00';
     const newest=!log.some(h=>h.date.slice(0,10)>day);
     const prev=log.filter(h=>h.date.slice(0,10)<=day).pop();
     const from=newest?p.start:prev?.km,part=from==null?null:Math.max(0,Math.round(km-from));
-    const all=[...log,{date,km:Math.round(km),part,by,what:wi.value.trim()}].sort((x,y)=>x.date.localeCompare(y.date)).slice(-50);
+    const all=[...log,{date,km:Math.round(km),part,by,bike:b.id,what:wi.value.trim()}].sort((x,y)=>x.date.localeCompare(y.date)).slice(-50);
     put(p.id,{...base,start:newest?km:p.start,interval:p.interval||0,log:all});
   };
   ok.onclick=()=>{
     const km=+zi.value,mo=+mi.value;
-    if(!(km>=0&&mo>=0&&(km>0||mo>0))){say('Vul een interval in km, in maanden, of allebei.');return}
+    if(!(km>=0&&mo>=0&&(km>0||mo>0))){say(t('need_int'));return}
     put(p.id,{...base,start:b.km-+ai.value,interval:km,months:mo,...(!base.sinceDate&&mo>0?{sinceDate:today}:{})});
   };
   self.onclick=()=>done('zelf');pro.onclick=()=>done('specialist');
-  del.onclick=()=>{if(del.dataset.sure){sel=null;save(async()=>{if(p.cal){try{await gcal('delete_event',{eventId:p.cal.id,notificationLevel:'NONE'})}catch(e){}}await col.doc(p.id).delete()})}else{del.dataset.sure=1;del.textContent='Tik nogmaals om te verwijderen'}};
-  ed.append(a,z,m,ok,w,dl2,self,pro,del);
+  del.onclick=()=>{if(del.dataset.sure){sel=null;save(async()=>{if(p.cal){try{await gcal('delete_event',{eventId:p.cal.id,notificationLevel:'NONE'})}catch(e){}}await col.doc(p.id).delete()})}else{del.dataset.sure=1;del.textContent=t('del_sure')}};
+  ed.append(a,z,m,ok,w,dl2,self,pro);
+  /* onderdeel naar een andere fiets: de gereden km van het onderdeel gaan mee */
+  const others=bikes.filter(x=>x.id!==b.id);
+  if(others.length){
+    ed.append(el('p',t('move_h'),'sub wide'));
+    others.forEach(nb=>{
+      const mv=el('button',t('move_to',nb.name),'btn');
+      mv.onclick=async()=>{
+        mv.disabled=true;
+        const used=Math.max(0,b.km-p.start),stamped=log.map(h=>h.bike?h:{...h,bike:b.id});
+        await put(p.id,{...base,bike:nb.id,start:nb.km-used,log:stamped});
+        if(p.cal&&calCfg.on){try{await gcal('update_event',{eventId:p.cal.id,summary:t('ev_title',nb.name,p.name),notificationLevel:'NONE'})}catch(e){}}
+        cur=nb.id;sel=p.id;render();
+      };
+      ed.append(mv);
+    });
+  }
+  ed.append(del);
   box.append(det);
-  box.append(el('h3','Uitgevoerd onderhoud'));
-  if(!log.length)box.append(el('p','Nog geen onderhoud genoteerd.','sub'));
+  box.append(el('h3',t('done_h')));
+  if(!log.length)box.append(el('p',t('none_yet'),'sub'));
   log.slice().reverse().forEach(h=>{
     const d=el('div',null,'entry');
-    d.append(el('div',h.what||'Geen omschrijving'),paint(`${new Date(h.date).toLocaleDateString('nl-NL')}, ${h.by==='zelf'?'door mijzelf':'door specialist'}, bij ${nl(h.km)} km${since(h)}${h.part!=null?`, onderdeel ${nl(h.part)} km`:''} (${ago(h.date)})`));
+    d.append(el('div',h.what||t('no_desc')),paint(`${fdate(h.date)}, ${who(h)}, ${t('at_km',nl(h.km))}${since(h)}${h.part!=null?t('part_km',nl(h.part)):''} (${ago(h.date)})`));
     box.append(d);
   });
   return box;
@@ -401,61 +541,61 @@ function bikeView(v,b){
   const chosen=mine.find(p=>p.id===sel);
   if(chosen&&!wide.matches){setHeader(chosen.name,()=>{sel=null;render()});v.append(detail(chosen,b));return}
   setHeader(b.name,()=>{cur=null;sel=null;render()});
-  v.append(el('p',`${nl(b.km)} km totaal`+(pace[b.id]>0?`, gemiddeld ${nl(pace[b.id])} km per week in de laatste 90 dagen`:''),'note'));
-  if(!col){v.append(el('p','Onderdelen opslaan kan in deze weergave niet. Open de gepubliceerde app terwijl je bent ingelogd.','note'));return}
-  if(!loaded){v.append(el('p','Onderdelen laden…','note'));return}
-  const list=el('section',null,'panel');list.append(el('h3','Onderdelen, volgende onderhoudsbeurt'));
+  v.append(el('p',t('total_km',nl(b.km))+(pace[b.id]>0?t('avg_week',nl(pace[b.id])):''),'note'));
+  if(!col){v.append(el('p',t('no_db'),'note'));return}
+  if(!loaded){v.append(el('p',t('loading_parts'),'note'));return}
+  const list=el('section',null,'panel');list.append(el('h3',t('parts_h')));
   mine.forEach(p=>{
     const i=info(p,b),lv=level(p,b),it=el('button',null,'item'+(p===chosen?' sel':''));
     it.append(el('span',p.name.slice(0,1).toUpperCase(),'ic'));
     const c=el('span'),l1=el('span',null,'line'),l2=el('span',null,'line');
-    l1.append(el('span',p.name),el('span',i.over?'Over tijd':i.days!=null?`${nl(i.days)} dagen`:i.kmOn?`${nl(i.left)} km`:'Geen datum'));
-    const bits=i.over?[dueText(i)]:[i.kmOn?`Nog ${nl(i.left)} km`:null,i.tDays!=null?`${nl(i.tDays)} dagen`:null].filter(Boolean);
-    l2.append(el('span',bits.length?bits.join(' of '):'Nog geen startdatum','sub'));
+    l1.append(el('span',p.name),el('span',i.over?t('overdue'):i.days!=null?t('days_n',nl(i.days)):i.kmOn?t('km_n',nl(i.left)):t('no_date')));
+    const bits=i.over?[dueText(i)]:[i.kmOn?t('left_km',nl(i.left)):null,i.tDays!=null?t('days_n',nl(i.tDays)):null].filter(Boolean);
+    l2.append(el('span',bits.length?bits.join(t('or_w')):t('no_start'),'sub'));
     c.append(l1,l2,bar(i.r,lv));
     it.append(c,el('span','›','chev'));
     it.onclick=()=>{sel=p.id;document.activeElement?.blur();render();if(!wide.matches)scrollTo(0,0)};
     list.append(it);
   });
   if(!mine.length){
-    list.append(el('p','Nog geen onderdelen. Begin met de standaardset en pas daarna per onderdeel de gereden km aan.','sub'));
-    const s=el('button','Voeg standaardonderdelen toe','btn main');
-    s.onclick=()=>{s.disabled=true;DEF.forEach(([name,interval,months])=>put(newId(),{bike:b.id,name,interval,months,start:b.km,...(months>0?{sinceDate:isoDay()}:{})}))};list.append(s);
+    list.append(el('p',t('no_parts'),'sub'));
+    const s=el('button',t('add_std'),'btn main');
+    s.onclick=()=>{s.disabled=true;DEF.forEach(([name,interval,months])=>put(newId(),{bike:b.id,name:t(name),interval,months,start:b.km,...(months>0?{sinceDate:isoDay()}:{})}))};list.append(s);
   }
   const cols=el('div',null,wide.matches&&chosen?'cols':'');
   cols.append(list);if(chosen&&wide.matches)cols.append(detail(chosen,b));v.append(cols);
   const all=mine.flatMap(p=>(p.log||[]).map(h=>({...h,name:p.name}))).sort((x,y)=>y.date.localeCompare(x.date));
   if(all.length){
-    const box=el('details',null,'panel');box.open=logOpen;box.ontoggle=()=>logOpen=box.open;box.append(el('summary','Onderhoud'));
+    const box=el('details',null,'panel');box.open=logOpen;box.ontoggle=()=>logOpen=box.open;box.append(el('summary',t('maint_h')));
     const pick=el('div',null,'chips');
-    [5,10,25,Infinity].forEach(n=>{const c=el('button',n===Infinity?'Alle':String(n),'chip'+(n===logShow?' on':''));c.onclick=()=>{logShow=n;render()};pick.append(c)});
-    box.append(el('p','Aantal tonen','sub'),pick,el('p',`${nl(Math.min(logShow,all.length))} van ${nl(all.length)} onderhoudsmomenten`,'sub'));
-    all.slice(0,logShow).forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${new Date(h.date).toLocaleDateString('nl-NL')} (${ago(h.date)}), ${h.by==='zelf'?'door mijzelf':'door specialist'}, fietsstand ${nl(h.km)} km${since(h)}${h.part!=null?`, onderdeel ${nl(h.part)} km`:''}`));box.append(d)});
+    [5,10,25,Infinity].forEach(n=>{const c=el('button',n===Infinity?t('all'):String(n),'chip'+(n===logShow?' on':''));c.onclick=()=>{logShow=n;render()};pick.append(c)});
+    box.append(el('p',t('show_n'),'sub'),pick,el('p',t('n_of',nl(Math.min(logShow,all.length)),nl(all.length)),'sub'));
+    all.slice(0,logShow).forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${fdate(h.date)} (${ago(h.date)}), ${who(h)}, ${t('at_bike',nl(h.km))}${since(h)}${h.part!=null?t('part_km',nl(h.part)):''}`));box.append(d)});
     v.append(box);
   }
   const rd=el('details',null,'panel');rd.open=ridesOpen;
   rd.ontoggle=()=>{ridesOpen=rd.open;if(rd.open)ensureRides(b.id)};
-  rd.append(el('summary','Ritten met deze fiets'));
+  rd.append(el('summary',t('rides_h')));
   const R=rides[b.id];
-  if(!R||(R.loading&&!R.items.length))rd.append(el('p','Ritten ophalen…','sub'));
+  if(!R||(R.loading&&!R.items.length))rd.append(el('p',t('rides_load'),'sub'));
   else{
     if(R.error)rd.append(el('p',R.error,'sub'));
     const shown=R.items.slice(0,ridesShow),tot=shown.reduce((s,x)=>s+x.km,0),pick=el('div',null,'chips');
-    [10,25,50,100,Infinity].forEach(n=>{const c=el('button',n===Infinity?'Alle':String(n),'chip'+(n===ridesShow?' on':''));c.onclick=()=>{ridesShow=n;render();ensureRides(b.id)};pick.append(c)});
-    rd.append(el('p','Aantal ritten tonen','sub'),pick);
-    rd.append(el('p',`${nl(shown.length)} ritten, samen ${nl(tot)} km${R.loading?' (laden…)':''}`,'sub'));
+    [10,25,50,100,Infinity].forEach(n=>{const c=el('button',n===Infinity?t('all'):String(n),'chip'+(n===ridesShow?' on':''));c.onclick=()=>{ridesShow=n;render();ensureRides(b.id)};pick.append(c)});
+    rd.append(el('p',t('rides_show'),'sub'),pick);
+    rd.append(el('p',t('rides_sum',nl(shown.length),nl(tot))+(R.loading?t('loading_s'):''),'sub'));
     const top=Math.max(0,...shown.map(x=>x.km));
-    shown.forEach(x=>{const d=el('div',null,'entry ride'+(x.km===top?' longest':''));d.style.setProperty('--rc',gcol(x.km/top));d.append(el('div',x.name),el('p',`${new Date(x.date).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(x.km/top));rd.append(d)});
-    if(R.error){const mb=el('button','Opnieuw proberen','btn');mb.onclick=()=>ensureRides(b.id);rd.append(mb)}
+    shown.forEach(x=>{const d=el('div',null,'entry ride'+(x.km===top?' longest':''));d.style.setProperty('--rc',gcol(x.km/top));d.append(el('div',x.name),el('p',`${fdate(x.date,{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString(loc(),{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(x.km/top));rd.append(d)});
+    if(R.error){const mb=el('button',t('retry'),'btn');mb.onclick=()=>ensureRides(b.id);rd.append(mb)}
   }
   v.append(rd);
-  const f=el('form',null,'add panel'),[n,ni]=field('Nieuw onderdeel','','text'),[a,ai]=field('Al gereden km',0),[z,zi]=field('Onderhoud na km (0 = geen)',3000),[m,mi]=field('Onderhoud na maanden (0 = geen)',0);
-  n.className='wide';m.className='wide';const add=el('button','Onderdeel toevoegen','btn main wide');add.type='submit';
+  const f=el('form',null,'add panel'),[n,ni]=field(t('new_part'),'','text'),[a,ai]=field(t('already_km'),0),[z,zi]=field(t('km_int'),3000),[m,mi]=field(t('mo_int'),0);
+  n.className='wide';m.className='wide';const add=el('button',t('add_part'),'btn main wide');add.type='submit';
   f.append(n,a,z,m,add);
   f.onsubmit=e=>{
     e.preventDefault();
     const km=+zi.value,mo=+mi.value;
-    if(!(km>=0&&mo>=0&&(km>0||mo>0))){say('Vul een interval in km, in maanden, of allebei.');return}
+    if(!(km>=0&&mo>=0&&(km>0||mo>0))){say(t('need_int'));return}
     put(newId(),{bike:b.id,name:ni.value.trim(),start:b.km-+ai.value,interval:km,months:mo,...(mo>0?{sinceDate:isoDay()}:{})}).then(render);
   };
   v.append(f);
@@ -470,7 +610,7 @@ async function ensureRides(id){
 function gcol(r){
   const S=[[0,[255,23,68]],[.35,[255,230,0]],[.65,[92,240,112]],[1,[92,240,112]]];
   r=Math.max(0,Math.min(1,r||0));
-  for(let k=1;k<S.length;k++)if(r<=S[k][0]){const[a,A]=S[k-1],[c,C]=S[k],t=(r-a)/(c-a);return `rgb(${A.map((v,j)=>Math.round(v+(C[j]-v)*t)).join(',')})`}
+  for(let k=1;k<S.length;k++)if(r<=S[k][0]){const[a,A]=S[k-1],[c,C]=S[k],f=(r-a)/(c-a);return `rgb(${A.map((v,j)=>Math.round(v+(C[j]-v)*f)).join(',')})`}
   return 'rgb(92,240,112)';
 }
 function rb(r){const b=el('div',null,'rbar'),i=el('i'),w=Math.max(.02,r);i.style.width=w*100+'%';i.style.background='linear-gradient(90deg,#ff1744,#ffe600 35%,#5cf070 65%)';i.style.backgroundSize=100/w+'% 100%';b.append(i);return b}
@@ -482,35 +622,43 @@ async function loadRides(id){
     const d=await call('search_activities',{bike_id:id,first:50,offset:R.next});
     d.activities.forEach(a=>R.items.push({id:a.id,name:a.name,date:a.start_local,km:(a.summary.distance||0)/1000}));
     R.more=!!d.has_next_page;R.next=d.next_offset??R.next+50;
-  }catch(e){R.error='Ritten ophalen mislukte. Probeer het opnieuw.'}
+  }catch(e){R.error=t('rides_err')}
   R.loading=false;render();
 }
 function render(){
   if($('view').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   alerts();
   const v=$('view');v.replaceChildren();
-  if(!bikes.length)return;
+  if(!allBikes.length)return;
   const b=bikes.find(x=>x.id===cur);
   if(b)bikeView(v,b);else overview(v);
   if(calCfg.on)scheduleSync();
 }
 (async()=>{
+  document.title=t('title');document.documentElement.lang=lang;
+  say(t('loading_bikes'));
   const use=n=>window.claude?.use(n);
   mcp=await use('mcp');
-  if(!mcp){say('Strava is hier niet bereikbaar. Open de gepubliceerde app in Claude.');return}
+  if(!mcp){say(t('no_strava'));return}
   try{
     const d=await call('get_gear',{gear_types:['Bike']});
-    bikes=d.gear.filter(g=>!g.retired&&g.gear_id.id!=='17547752').map(g=>({id:g.gear_id.id,name:g.name,km:g.total_distance/1000,type:{Road:'Racefiets',Gravel:'Gravelfiets'}[g.frame_type]||'Fiets'}));
-  }catch(e){say('Strava gaf geen gegevens. Controleer of Strava gekoppeld is, je abonnement actief is en je toegang hebt toegestaan, en herlaad.');return}
-  if(!bikes.length){say('Geen actieve fietsen gevonden. Voeg een fiets toe in Strava en herlaad.');return}
-  $('msg').replaceChildren();render();
-  (async()=>{for(const b of bikes)await loadPace(b.id)})();
+    allBikes=d.gear.filter(g=>!g.retired).map(g=>({id:g.gear_id.id,name:g.name,km:g.total_distance/1000,ft:g.frame_type}));
+  }catch(e){say(t('strava_fail'));return}
+  if(!allBikes.length){say(t('no_bikes'));return}
+  $('msg').replaceChildren();applyPrefs();render();
   use('downloads').then(x=>{dl=x;render()}).catch(()=>{});
   const db=await use('db'),user=await use('user');
   const uid=user&&await user.id();
   if(db&&uid){
     col=db.collection('data/users/'+uid);render();
-    col.onSnapshot(s=>{const all=s.docs.map(x=>({id:x.id,...x.data()}));calCfg=all.find(x=>x.id==='_cal')||{on:false};parts=all.filter(x=>x.id!=='_cal');loaded=true;render()},()=>say('Onderdelen laden lukte niet. Herlaad de pagina.'));
+    col.onSnapshot(s=>{
+      const all=s.docs.map(x=>({id:x.id,...x.data()}));
+      calCfg=all.find(x=>x.id==='_cal')||{on:false};
+      prefs=all.find(x=>x.id==='_prefs')||{};
+      if(!prefs.hidden)delete prefs.hidden;if(!prefs.lang)delete prefs.lang;
+      parts=all.filter(x=>!x.id.startsWith('_'));
+      loaded=true;applyPrefs();render();
+    },()=>say(t('parts_fail')));
   }
 })();
 </script></body></html>
