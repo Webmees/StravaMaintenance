@@ -97,6 +97,10 @@ header{padding-left:16px;padding-right:16px;min-height:68px}
 const $=id=>document.getElementById(id);
 /* ---------- teksten: [nederlands, engels] ---------- */
 const D={
+photo:['Foto','Photo'],
+photo_up:['Foto kiezen','Choose photo'],
+photo_del:['Standaard','Default'],
+photo_fail:['Foto uploaden lukte niet.','Photo upload failed.'],
 title:['Fietsonderhoud','Bike maintenance'],
 loading_bikes:['Fietsen ophalen uit Strava…','Loading bikes from Strava…'],
 save_fail:['Opslaan lukte niet. Probeer het opnieuw.','Saving failed. Try again.'],
@@ -190,8 +194,13 @@ const fdate=(d,o)=>new Date(d).toLocaleDateString(loc(),o);
 const DEF=[['p_chain',3000,0],['p_cassette',9000,0],['p_front',5000,0],['p_rear',3500,0],['p_pads',3000,0],['p_fluid',0,24]];
 const BIKE_SVG='<svg viewBox="0 0 400 220" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="85" cy="145" r="62"/><circle cx="315" cy="145" r="62"/><path d="M85 145 160 145 215 70 300 70 315 145M160 145 130 70 215 70M130 70 120 55M105 55 140 55M300 70 285 45 320 40"/></svg>';
 const PHOTOS={'16877010':'filante.jpg','13689077':'rave.jpg'};
+const photoOf=id=>(prefs.photos&&prefs.photos[id])||PHOTOS[id];
+function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>no(new Error('img'));i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.85)};i.src=u})}
+async function setPhoto(b,f){
+  try{const blob=await shrink(f),r=await assets.upload(blob);savePrefs({photos:{...(prefs.photos||{}),[b.id]:r.url}})}catch(e){say(t('photo_fail'))}
+}
 const DEFAULT_HIDDEN=['17547752'];
-let sel=null,logOpen=false,setOpen=false,cur=null,allBikes=[],bikes=[],parts=[],prefs={},col,mcp,dl,pace={},loaded=false;
+let assets=null,sel=null,logOpen=false,setOpen=false,cur=null,allBikes=[],bikes=[],parts=[],prefs={},col,mcp,dl,pace={},loaded=false;
 let calCfg={on:false},syncing=false,calStatus='',calFailed=false,syncT=null;
 let rides={},ridesOpen=false,ridesShow=25,logShow=10;
 const wide=matchMedia('(min-width:640px)');wide.onchange=()=>render();
@@ -232,7 +241,7 @@ function field(label,value,type){const l=el('label',label),i=el('input');i.type=
 /* instellingen: taal en zichtbare fietsen */
 function savePrefs(p){
   prefs={...prefs,...p};applyPrefs();render();
-  if(col)save(()=>col.doc('_prefs').set({hidden:hiddenIds(),lang:prefs.lang||null}));
+  if(col)save(()=>col.doc('_prefs').set({hidden:hiddenIds(),lang:prefs.lang||null,photos:prefs.photos||{}}));
 }
 /* referentiedatum voor het tijdsinterval: laatste onderhoud, anders de startdatum */
 function refDate(p){const l=p.log||[];return l.length?l[l.length-1].date:(p.sinceDate||null)}
@@ -420,6 +429,14 @@ function settingsBox(){
     const c=el('button',t(hid?'hidden':'shown'),'chip'+(hid?'':' on'));
     c.onclick=()=>savePrefs({hidden:hid?hiddenIds().filter(x=>x!==b.id):[...hiddenIds(),b.id]});
     row.append(el('span',b.name),c);box.append(row);
+    if(assets){
+      const pr=el('div',null,'setrow'),inp=el('input');inp.type='file';inp.accept='image/*';inp.hidden=true;
+      inp.onchange=()=>{if(inp.files[0])setPhoto(b,inp.files[0])};
+      const up=el('button',t('photo_up'),'chip');up.onclick=()=>inp.click();
+      const bx=el('span',null,'chips');bx.append(up);
+      if(prefs.photos&&prefs.photos[b.id]){const d=el('button',t('photo_del'),'chip');d.onclick=()=>{const ph={...prefs.photos};delete ph[b.id];savePrefs({photos:ph})};bx.append(d)}
+      pr.append(el('span','↳ '+t('photo'),'sub'),bx,inp);box.append(pr);
+    }
   });
   return box;
 }
@@ -429,7 +446,7 @@ function overview(v){
   bikes.forEach(b=>{
     const mine=parts.filter(p=>p.bike===b.id),card=el('section',null,'bike');
     const hero=el('div',null,'hero');
-    if(PHOTOS[b.id]){hero.classList.add('photo');hero.style.setProperty('--img',`url(${PHOTOS[b.id]})`)}else hero.insertAdjacentHTML('afterbegin',BIKE_SVG);
+    if(photoOf(b.id)){hero.classList.add('photo');hero.style.setProperty('--img',`url(${photoOf(b.id)})`)}else hero.insertAdjacentHTML('afterbegin',BIKE_SVG);
     hero.append(el('h2',b.name),el('p',typeName(b),'meta'),el('p',t('distance',nl(b.km)),'meta'));
     if(loaded&&mine.length){
       const all=mine.map(p=>info(p,b));
@@ -646,6 +663,7 @@ function render(){
   }catch(e){say(t('strava_fail'));return}
   if(!allBikes.length){say(t('no_bikes'));return}
   $('msg').replaceChildren();applyPrefs();render();
+  use('assets').then(x=>{assets=x;render()}).catch(()=>{});
   use('downloads').then(x=>{dl=x;render()}).catch(()=>{});
   const db=await use('db'),user=await use('user');
   const uid=user&&await user.id();
@@ -655,7 +673,7 @@ function render(){
       const all=s.docs.map(x=>({id:x.id,...x.data()}));
       calCfg=all.find(x=>x.id==='_cal')||{on:false};
       prefs=all.find(x=>x.id==='_prefs')||{};
-      if(!prefs.hidden)delete prefs.hidden;if(!prefs.lang)delete prefs.lang;
+      if(!prefs.hidden)delete prefs.hidden;if(!prefs.lang)delete prefs.lang;if(!prefs.photos)delete prefs.photos;
       parts=all.filter(x=>!x.id.startsWith('_'));
       loaded=true;applyPrefs();render();
     },()=>say(t('parts_fail')));
