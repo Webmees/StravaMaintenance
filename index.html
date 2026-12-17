@@ -47,6 +47,10 @@ main{max-width:1280px;margin:auto}
 .km{color:var(--km);font-weight:600}
 .entry{border-top:1px solid var(--line);padding:12px 0}
 .entry p{margin:2px 0 0;color:var(--mute)}
+.entry.longest div,.entry.longest p{font-weight:700;color:var(--late)}
+.rbar{height:6px;background:var(--track);margin-top:8px}
+.rbar i{display:block;height:100%;background:var(--mute)}
+.entry.longest .rbar i{background:var(--late)}
 .edit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-bottom:12px}
 label{font-size:.85rem;color:var(--mute);display:block}
 input{width:100%;background:#0c0c0c;border:1px solid var(--line);padding:9px 11px;border-radius:4px;color:var(--ink)}
@@ -431,7 +435,8 @@ function bikeView(v,b){
     if(R.error)rd.append(el('p',R.error,'sub'));
     const tot=R.items.reduce((s,x)=>s+x.km,0);
     rd.append(el('p',`${nl(R.items.length)}${R.more?'+':''} ritten, samen ${nl(tot)} km${R.more?' (nog niet alles geladen)':''}`,'sub'));
-    R.items.forEach(x=>{const d=el('div',null,'entry');d.append(el('div',x.name),el('p',`${new Date(x.date).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} km`));rd.append(d)});
+    const top=Math.max(...R.items.map(x=>x.km));
+    R.items.forEach(x=>{const d=el('div',null,'entry'+(x.km===top?' longest':''));d.append(el('div',x.name),el('p',`${new Date(x.date).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(x.km/top));rd.append(d)});
     if(R.more){const mb=el('button',R.loading?'Laden…':'Toon meer ritten','btn');mb.disabled=R.loading;mb.onclick=()=>loadRides(b.id);rd.append(mb)}
   }
   v.append(rd);
@@ -445,8 +450,8 @@ function bikeView(v,b){
     put(newId(),{bike:b.id,name:ni.value.trim(),start:b.km-+ai.value,interval:km,months:mo,...(mo>0?{sinceDate:isoDay()}:{})}).then(render);
   };
   v.append(f);
-  const c=calBox();if(c&&mine.length)v.append(c);
 }
+function rb(r){const b=el('div',null,'rbar'),i=el('i');i.style.width=Math.max(2,r*100)+'%';b.append(i);return b}
 async function loadRides(id){
   const R=rides[id]||(rides[id]={items:[],next:0,more:true,loading:false});
   if(R.loading||!R.more)return;
