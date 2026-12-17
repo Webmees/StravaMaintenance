@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fietsonderhoud</title>
+<meta name="claude:search" content="Onderhoudsboekje voor fietsen met Strava. Per fiets zie je hoeveel kilometer elk onderdeel heeft gereden en wanneer onderhoud verwacht wordt.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#161616;--card2:#202020;--ink:#fff;--mute:#9b9b9b;--line:#2c2c2c;--track:#4a4a4a;--ok:#5cf070;--soon:#f5c400;--late:#ff2d3d;--km:#b69cff;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;letter-spacing:.02em;padding-bottom:env(safe-area-inset-bottom,0px);overflow-x:hidden;overflow-wrap:anywhere}
+button,input{font:inherit;letter-spacing:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:14px;padding:max(18px,env(safe-area-inset-top,0px)) 20px 18px;min-height:76px}
+header h1{margin:0;font-size:1.3rem;font-weight:500}
+.back{font-size:2rem;line-height:1;padding:0 10px 4px 0}
+main{max-width:1280px;margin:auto}
+#msg p,.note{padding:0 20px;color:var(--mute)}
+#alert{display:grid;gap:8px;padding:0 0 8px}
+#alert button{display:block;width:100%;text-align:left;background:var(--card);border-left:6px solid var(--c);padding:12px 20px;font-weight:500}
+.bike{margin:0 0 18px;background:var(--card)}
+.hero{position:relative;padding:28px 20px 24px;background:linear-gradient(180deg,#444 0%,#1a1a1a 70%,#101010 100%);min-height:250px;overflow:hidden;display:flex;flex-direction:column}
+.hero.photo{background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.2) 40%,rgba(0,0,0,.85) 100%),var(--img) center 60%/cover;min-height:300px;aspect-ratio:16/9}
+.hero svg{position:absolute;right:-30px;top:20px;width:80%;max-width:420px;opacity:.14}
+.hero>*{position:relative}
+.hero h2{margin:0 0 30px;font-size:1.25rem;font-weight:500;text-transform:uppercase}
+.hero .meta{color:#c6c6c6;margin:0 0 4px}
+.gauges{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:auto}
+.gauges .or{color:var(--mute);font-size:.85rem}
+.ring{width:104px;height:104px;border-radius:50%;display:grid;place-content:center;text-align:center}
+.ring b{font-size:1.5rem;font-weight:500;line-height:1.1}
+.ring small{color:var(--mute);font-size:.85rem}
+.go{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card2);padding:20px;font-size:1.15rem}
+.panel{background:var(--card);padding:18px 20px 8px;margin-bottom:18px}
+.panel>h3{margin:0 0 14px;font-size:1.1rem;font-weight:500}
+.item{display:grid;grid-template-columns:62px 1fr 14px;gap:16px;align-items:center;width:100%;text-align:left;padding:10px 0}
+.item.sel{outline:1px solid #777;outline-offset:4px}
+.ic{width:62px;height:62px;border-radius:50%;border:1px solid var(--line);display:grid;place-content:center;color:var(--mute);font-size:1.4rem}
+.line{display:flex;justify-content:space-between;gap:10px}
+.sub{color:var(--mute)}
+.chev{color:var(--mute);font-size:1.6rem}
+.track{position:relative;height:14px;background:var(--track);margin:8px 0 20px}
+.track i{display:block;height:100%}
+.track b{position:absolute;top:100%;margin-top:3px;width:0;height:0;border:6px solid transparent;border-top:0;border-bottom:9px solid var(--c);transform:translateX(-50%)}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
+.km{color:var(--km);font-weight:600}
+.entry{border-top:1px solid var(--line);padding:12px 0}
+.entry p{margin:2px 0 0;color:var(--mute)}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-bottom:12px}
+label{font-size:.85rem;color:var(--mute);display:block}
+input{width:100%;background:#0c0c0c;border:1px solid var(--line);padding:9px 11px;border-radius:4px;color:var(--ink)}
+input[type=date]{color-scheme:dark}
+.btn{border:1px solid #666;padding:11px 12px;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center}
+.btn.main{background:#fff;color:#000;border-color:#fff;font-weight:600}
+.btn:disabled{opacity:.5}
+details>summary{cursor:pointer;padding:10px 0;font-weight:500;min-height:44px}
+.cols{display:grid;grid-template-columns:3fr 2fr;gap:18px;align-items:start}
+form.add{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:20px}
+.wide{grid-column:1/-1}
+.cal{margin:0 0 24px;display:grid;gap:8px}
+.cal p{margin:0;color:var(--mute)}
+@media(min-width:1000px){.bikes{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.bikes .bike{margin:0}.hero h2{font-size:1.4rem}}
+@media(min-width:640px){.bike{border-radius:6px;overflow:hidden}main{padding:0 20px}#msg p,.note{padding:0}}
+@media(max-width:639px){
+.hero.photo{aspect-ratio:auto;min-height:calc(56.25vw + 70px);background:#101010}
+.hero.photo::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.05) 40%,rgba(0,0,0,.7) 100%),var(--img) center/cover}
+.hero{padding:24px 16px 20px}
+.hero h2{margin-bottom:22px}
+.ring{width:96px;height:96px}
+.ring b{font-size:1.35rem}
+.panel{padding:16px 16px 8px}
+.item{grid-template-columns:52px 1fr 12px;gap:12px}
+.ic{width:52px;height:52px;font-size:1.2rem}
+.edit .btn,form.add .btn{grid-column:1/-1}
+.go{padding:18px 16px}
+header{padding-left:16px;padding-right:16px;min-height:68px}
+#msg p,.note{padding:0 16px}
+#alert button{padding:12px 16px}
+.cal{padding:0 16px}
+}
+</style></head>
+<body>
+<header id="top"><h1>Fietsonderhoud</h1></header>
+<main>
+<div id="msg" role="status"><p>Fietsen ophalen uit Strava…</p></div>
+<div id="alert"></div><div id="view"></div>
+</main><script>
+const $=id=>document.getElementById(id);
+const DEF=[['Ketting',3000,0],['Cassette',9000,0],['Voorband',5000,0],['Achterband',3500,0],['Remblokken',3000,0],['Remvloeistof',0,24]];
+const BIKE_SVG='<svg viewBox="0 0 400 220" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="85" cy="145" r="62"/><circle cx="315" cy="145" r="62"/><path d="M85 145 160 145 215 70 300 70 315 145M160 145 130 70 215 70M130 70 120 55M105 55 140 55M300 70 285 45 320 40"/></svg>';
+const PHOTOS={'16877010':'filante.jpg','13689077':'rave.jpg'};
+let sel=null,logOpen=false,cur=null,bikes=[],parts=[],col,mcp,dl,pace={},loaded=false;
+let calCfg={on:false},syncing=false,calStatus='',calFailed=false,syncT=null;
+let rides={},ridesOpen=false;
+const wide=matchMedia('(min-width:640px)');wide.onchange=()=>render();
+const nl=n=>Math.round(n).toLocaleString('nl-NL');
+const clamp=x=>Math.max(0,Math.min(1,x));
+const isoDay=()=>new Date().toLocaleDateString('sv-SE');
+function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function say(t){$('msg').replaceChildren(el('p',t))}
+async function call(tool,args){
+  const r=await mcp.callTool('Strava',tool,args);
+  let d=r.payload??r.structuredContent??r.content?.find(c=>c.type==='text')?.text;
+  return typeof d==='string'?JSON.parse(d):d;
+}
+async function loadPace(id){
+  if(id in pace)return;pace[id]=null;
+  try{
+    const from=new Date(Date.now()-90*864e5).toISOString().slice(0,19);
+    let m=0,offset=0;
+    for(let i=0;i<3;i++){
+      const d=await call('search_activities',{bike_id:id,start_date_min:from,first:100,offset});
+      d.activities.forEach(a=>m+=a.summary.distance||0);
+      if(!d.has_next_page)break;offset=d.next_offset;
+    }
+    pace[id]=m/1000/(90/7);
+  }catch(e){pace[id]=-1}
+  render();
+}
+async function save(fn){try{await fn()}catch(e){say('Opslaan lukte niet. Probeer het opnieuw.')}}
+const put=(id,data)=>{document.activeElement?.blur();return save(()=>col.doc(id).set(data))};
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function field(label,value,type){const l=el('label',label),i=el('input');i.type=type||'number';i.value=value;i.required=true;if(!type)i.min=0;l.append(i);return[l,i]}
+/* referentiedatum voor het tijdsinterval: laatste onderhoud, anders de startdatum */
+function refDate(p){const l=p.log||[];return l.length?l[l.length-1].date:(p.sinceDate||null)}
+/* alles wat we over een onderdeel willen weten, op km en op tijd */
+function info(p,b){
+  const kmOn=p.interval>0,used=Math.max(0,b.km-p.start),rate=pace[b.id];
+  const left=kmOn?p.interval-used:null;
+  const kmR=kmOn?clamp(left/p.interval):1;
+  const kmDays=kmOn&&left>0&&rate>0?Math.round(left/rate*7):null;
+  let tDays=null,tR=1,due=null;
+  if(p.months>0){
+    const ref=refDate(p);
+    if(ref){due=new Date(ref);due.setMonth(due.getMonth()+p.months);tDays=Math.ceil((due-Date.now())/864e5);tR=clamp(tDays/(p.months*30.44))}
+  }
+  const over=(kmOn&&left<=0)||(tDays!=null&&tDays<=0);
+  const cand=[kmDays,tDays].filter(x=>x!=null&&x>0);
+  const days=over?0:cand.length?Math.min(...cand):null;
+  return{kmOn,used,left,kmR,kmDays,tDays,tR,due,over,days,limit:tDays!=null&&tR<kmR?'tijd':'km',r:Math.min(kmR,tR)};
+}
+function level(p,b){
+  const i=info(p,b);
+  if(i.over)return 'late';
+  return i.r<=.2||(i.days!=null&&i.days<=30)?'soon':'ok';
+}
+function dueText(i){
+  if(i.over)return i.kmOn&&i.left<=0?`${nl(-i.left)} km over tijd`:`${nl(-i.tDays)} dagen over tijd`;
+  return i.limit==='tijd'?`onderhoud over ${nl(i.tDays)} dagen`:`onderhoud over ${nl(i.left)} km`;
+}
+function ago(date){
+  const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+  const n=Math.round((day(new Date())-day(new Date(date)))/864e5);
+  return n<=0?'vandaag':n===1?'1 dag geleden':`${nl(n)} dagen geleden`;
+}
+const since=h=>`, sindsdien ${nl(Math.max(0,bikes.find(x=>x.id===cur).km-h.km))} km gereden`;
+function paint(t){const p=el('p');t.split(/(?<=sindsdien )([\d.]+ km)(?= gereden)/).forEach((s,i)=>p.append(i%2?el('span',s,'km'):s));return p}
+const lineOf=h=>`${h.what?h.what+', ':''}${new Date(h.date).toLocaleDateString('nl-NL')} door ${h.by==='zelf'?'mijzelf':'specialist'}, bij fietsstand ${nl(h.km)} km${since(h)}`;
+function bar(r,lv){
+  const t=el('div',null,'track'),f=el('i');t.style.setProperty('--c',`var(--${lv})`);
+  f.style.width=r*100+'%';
+  f.style.background='linear-gradient(90deg,#ff1744,#ffe600 35%,#5cf070 65%)';
+  f.style.backgroundSize=r>0?100/r+'% 100%':'0 0';
+  t.append(f);
+  if(r>0){const m=el('b');m.style.left=r*100+'%';t.append(m)}
+  return t;
+}
+function ring(r,big,small){
+  const e=el('div',null,'ring'),a=r*360;
+  e.style.background=`radial-gradient(closest-side,#1b1b1b 79%,transparent 80%),conic-gradient(from ${a}deg,var(--track) 0deg ${360-a}deg,transparent ${360-a}deg),conic-gradient(from 0deg,#ff1744,#ffe600 35%,#5cf070 65%,#5cf070)`;
+  e.append(el('b',big),el('small',small));return e;
+}
+function setHeader(title,back){
+  const h=$('top');h.replaceChildren();
+  if(back){const b=el('button','‹','back');b.setAttribute('aria-label','Terug');b.onclick=back;h.append(b)}
+  h.append(el('h1',title));
+}
+function alerts(){
+  const due=[];
+  bikes.forEach(b=>parts.filter(p=>p.bike===b.id&&level(p,b)!=='ok').forEach(p=>due.push({p,b,l:level(p,b),i:info(p,b)})));
+  due.sort((x,y)=>x.i.r-y.i.r);
+  $('alert').replaceChildren(...due.map(({p,b,l,i})=>{
+    const c=el('button',`⚠️ ${b.name}, ${p.name}: ${dueText(i)}`);
+    c.style.setProperty('--c',`var(--${l})`);
+    c.onclick=()=>{cur=b.id;sel=p.id;render();scrollTo(0,0)};return c;
+  }));
+}
+/* ---------- agenda (.ics) ---------- */
+function dueDate(i){
+  if(i.over)return new Date();
+  const c=[i.kmDays,i.tDays].filter(x=>x!=null);
+  return c.length?new Date(Date.now()+Math.min(...c)*864e5):null;
+}
+const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+function buildIcs(){
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fietsonderhoud//NL','CALSCALE:GREGORIAN'];
+  let n=0;
+  bikes.forEach(b=>parts.filter(p=>p.bike===b.id).forEach(p=>{
+    const i=info(p,b),d=dueDate(i);if(!d)return;n++;
+    const end=new Date(d);end.setDate(end.getDate()+1);
+    const title=`Onderhoud ${b.name}: ${p.name}`;
+    const why=[i.kmOn?`Km-interval: ${nl(p.interval)} km (nog ${nl(Math.max(0,i.left))} km)`:'',i.due?`Tijdsinterval: ${p.months} maanden (uiterlijk ${i.due.toLocaleDateString('nl-NL')})`:'','Geschatte datum op basis van je ritten van de laatste 90 dagen.'].filter(Boolean).join('\n');
+    L.push('BEGIN:VEVENT',`UID:${p.id}@fietsonderhoud`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(end)}`,`SUMMARY:${icsEsc(title)}`,`DESCRIPTION:${icsEsc(why)}`,'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:-P7D','END:VALARM',
+      'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:-P1D','END:VALARM','END:VEVENT');
+  }));
+  L.push('END:VCALENDAR');
+  return{n,text:L.join('\r\n')+'\r\n'};
+}
+async function exportIcs(btn){
+  const{n,text}=buildIcs();
+  if(!n){say('Er is nog geen onderhoudsdatum te berekenen. Voeg onderdelen toe met een interval.');return}
+  btn.disabled=true;
+  try{
+    await dl.save({filename:'Fietsonderhoud agenda.ics',data:new Blob([text],{type:'text/calendar'})});
+    say(`${n} herinneringen klaargezet. Open het bestand om ze in je agenda te zetten.`);
+  }catch(e){if(e?.code!=='declined')say('Het agendabestand kon niet worden bewaard.')}
+  btn.disabled=false;
+}
+/* ---------- Google Agenda (automatisch) ---------- */
+const gcal=(tool,args)=>mcp.callTool('Google Calendar',tool,args).then(r=>{const d=r.payload??r.structuredContent??r.content?.find(c=>c.type==='text')?.text;return typeof d==='string'?JSON.parse(d):d});
+const isoD=d=>d.toLocaleDateString('sv-SE');
+const whyText=(p,i)=>[i.kmOn?`Km-interval: ${nl(p.interval)} km (nog ${nl(Math.max(0,i.left))} km)`:'',i.due?`Tijdsinterval: ${p.months} maanden (uiterlijk ${i.due.toLocaleDateString('nl-NL')})`:'','Geschatte datum op basis van je ritten van de laatste 90 dagen. Automatisch bijgewerkt door Fietsonderhoud.'].filter(Boolean);
+function eventArgs(b,p,i,d){
+  const end=new Date(d);end.setDate(end.getDate()+1);
+  return{summary:`Onderhoud ${b.name}: ${p.name}`,description:whyText(p,i).join('<br>'),startTime:isoD(d)+'T00:00:00',endTime:isoD(end)+'T00:00:00',allDay:true,availability:'AVAILABILITY_FREE',notificationLevel:'NONE',overrideReminders:[{method:'popup',minutes:10080},{method:'popup',minutes:1440}]};
+}
+function calErr(e){
+  if(['server_not_connected','server_not_found','needs_reauth'].includes(e?.code))return 'Google Agenda is niet verbonden in Claude. Verbind de connector en probeer het opnieuw.';
+  if(['not_granted','consent_required','approval_required','blocked_by_policy'].includes(e?.code))return 'Toegang tot Google Agenda is niet toegestaan.';
+  return 'Bijwerken van Google Agenda mislukte'+(e?.message?': '+e.message:'.');
+}
+function setStat(t){calStatus=t;const s=$('calstat');if(s)s.textContent=t}
+function scheduleSync(){clearTimeout(syncT);syncT=setTimeout(()=>syncAll(false),1500)}
+async function syncAll(manual){
+  if(syncing||!calCfg.on||!col||!loaded||(calFailed&&!manual))return;
+  if(!manual&&bikes.some(b=>pace[b.id]==null))return;
+  syncing=true;if(manual)setStat('Bezig met bijwerken…');
+  let made=0,moved=0;
+  try{
+    for(const b of bikes)for(const p of parts.filter(x=>x.bike===b.id)){
+      const i=info(p,b),d=dueDate(i);if(!d)continue;
+      const day=isoD(d);
+      const create=async()=>{
+        const ev=await gcal('create_event',eventArgs(b,p,i,d));
+        try{await col.doc(p.id).update({cal:{id:ev.id,date:day}})}catch(e){await gcal('delete_event',{eventId:ev.id,notificationLevel:'NONE'}).catch(()=>{});throw e}
+      };
+      if(!p.cal){await create();made++}
+      else{
+        const diff=Math.abs((new Date(day)-new Date(p.cal.date))/864e5);
+        if(i.over?p.cal.date>isoD(new Date()):diff>=7){
+          try{await gcal('update_event',{eventId:p.cal.id,...eventArgs(b,p,i,d)});await col.doc(p.id).update({cal:{id:p.cal.id,date:day}});moved++}
+          catch(e){if(e?.code==='tool_error'){await create();made++}else throw e}
+        }
+      }
+    }
+    const t=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+    setStat(made+moved?`Bijgewerkt om ${t}: ${made} nieuw, ${moved} verplaatst.`:`Gecontroleerd om ${t}: alles staat al goed in je agenda.`);
+  }catch(e){calFailed=true;setStat(calErr(e))}
+  syncing=false;
+}
+async function enableCal(){
+  calFailed=false;calCfg={on:true};
+  await save(()=>col.doc('_cal').set({on:true}));
+  render();syncAll(true);
+}
+async function disableCal(btn){
+  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent='Tik nogmaals om te ontkoppelen';return}
+  btn.disabled=true;let fail=0;
+  for(const p of parts.filter(x=>x.cal)){
+    try{await gcal('delete_event',{eventId:p.cal.id,notificationLevel:'NONE'})}catch(e){fail++}
+    await col.doc(p.id).update({cal:null}).catch(()=>{});
+  }
+  calCfg={on:false};calStatus='';
+  await save(()=>col.doc('_cal').set({on:false}));
+  say(fail?`Ontkoppeld. ${fail} afspraken konden niet worden verwijderd, verwijder die zelf in Google Agenda.`:'Ontkoppeld en alle afspraken uit Google Agenda verwijderd.');
+  render();
+}
+function calBox(){
+  const box=el('div',null,'cal');
+  if(!calCfg.on){
+    const b=el('button','Koppel met Google Agenda','btn main');b.onclick=enableCal;
+    box.append(b,el('p','Zet de verwachte onderhoudsdata automatisch in je Google Agenda, met een herinnering 7 dagen en 1 dag van tevoren. De afspraken worden bijgewerkt zodra je de app opent.'));
+  }else{
+    const st=el('p',calStatus||'Gekoppeld met Google Agenda.');st.id='calstat';
+    const now=el('button','Nu bijwerken','btn main'),off=el('button','Ontkoppelen en afspraken verwijderen','btn');
+    now.onclick=()=>{calFailed=false;syncAll(true)};off.onclick=()=>disableCal(off);
+    box.append(st,now,off);
+  }
+  if(dl){const f=el('button','Download als agendabestand','btn');f.onclick=()=>exportIcs(f);box.append(f)}
+  return box;
+}
+/* ---------- overzicht ---------- */
+function overview(v){
+  setHeader('Fietsonderhoud');
+  const grid=el('div',null,'bikes');
+  bikes.forEach(b=>{
+    const mine=parts.filter(p=>p.bike===b.id),card=el('section',null,'bike');
+    const hero=el('div',null,'hero');
+    if(PHOTOS[b.id]){hero.classList.add('photo');hero.style.setProperty('--img',`url(${PHOTOS[b.id]})`)}else hero.insertAdjacentHTML('afterbegin',BIKE_SVG);
+    hero.append(el('h2',b.name),el('p',b.type,'meta'),el('p',`Afstand: ${nl(b.km)} km`,'meta'));
+    if(loaded&&mine.length){
+      const all=mine.map(p=>info(p,b));
+      const g=el('div',null,'gauges');
+      if(all.some(i=>i.over))g.append(ring(0,'Nu','onderhoud'));
+      else{
+        const d=all.filter(i=>i.days!=null).sort((x,y)=>x.days-y.days)[0];
+        const k=all.filter(i=>i.kmOn).sort((x,y)=>x.kmR-y.kmR)[0];
+        if(d)g.append(ring(d.r,nl(d.days),'dagen over'));
+        if(d&&k)g.append(el('span','of','or'));
+        if(k)g.append(ring(k.kmR,nl(k.left),'km over'));
+      }
+      hero.append(g);
+    }
+    const go=el('button',null,'go');go.append(el('span','Bekijk fiets'),el('span','→'));
+    go.onclick=()=>{cur=b.id;sel=null;render();scrollTo(0,0)};
+    card.append(hero,go);grid.append(card);
+  });
+  v.append(grid);
+  const c=calBox();if(c&&loaded&&parts.length)v.append(c);
+}
+/* ---------- onderdeel ---------- */
+function detail(p,b){
+  const i=info(p,b),lv=level(p,b),log=p.log||[];
+  const base={bike:p.bike,name:p.name,log,months:p.months||0,...(p.sinceDate?{sinceDate:p.sinceDate}:{}),...(p.cal?{cal:p.cal}:{})};
+  const box=el('section',null,'panel');
+  box.append(el('h3',p.name));
+  const s1=el('div',null,'stat');s1.append(el('span','Gereden met dit onderdeel'),el('span',i.kmOn?`${nl(i.used)} van ${nl(p.interval)} km`:`${nl(i.used)} km`));
+  box.append(s1,bar(i.r,lv));
+  const rate=pace[b.id];
+  if(i.kmOn){
+    let when;
+    if(i.left<=0)when=`Onderhoud nodig, ${nl(-i.left)} km over de grens`;
+    else if(rate==null)when=`Nog ${nl(i.left)} km, datum berekenen…`;
+    else if(rate<=0)when=`Nog ${nl(i.left)} km, geen datum te schatten`;
+    else{const days=i.left/rate*7;when=`Nog ${nl(i.left)} km, `+(days>730?'over meer dan 2 jaar':'rond '+new Date(Date.now()+days*864e5).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}))}
+    box.append(el('p',when));
+  }
+  if(p.months>0){
+    box.append(el('p',i.tDays==null?`Tijdsinterval van ${p.months} maanden: nog geen startdatum`:i.tDays<=0?`Het tijdsinterval van ${p.months} maanden is verstreken`:`Uiterlijk ${i.due.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})} (${nl(i.tDays)} dagen), ${p.months} maanden na het laatste onderhoud`));
+  }
+  if(log.length)box.append(paint('Laatste onderhoud: '+ago(log[log.length-1].date)+'. '+lineOf(log[log.length-1])));
+  const det=el('details'),ed=el('div',null,'edit');det.append(el('summary','Aanpassen'),ed);
+  const[a,ai]=field('Gereden km',Math.round(i.used)),[z,zi]=field('Onderhoud na km (0 = geen)',p.interval||0),[m,mi]=field('Onderhoud na maanden (0 = geen)',p.months||0);
+  m.className='wide';
+  const ok=el('button','Wijzigingen opslaan','btn'),self=el('button','Onderhoud door mijzelf','btn main'),pro=el('button','Onderhoud door specialist','btn main'),del=el('button','Verwijderen','btn');
+  const[w,wi]=field('Wat is er gedaan?','','text');wi.maxLength=200;wi.placeholder='Bijv. ketting vervangen';w.className='wide';
+  const today=isoDay(),[dl2,di]=field('Datum onderhoud',today,'date');di.max=today;dl2.className='wide';
+  const done=async by=>{
+    const day=di.value;if(!day||day>today){say('Kies een datum tot en met vandaag.');return}
+    self.disabled=pro.disabled=true;let after=0;
+    if(day<today)try{
+      const next=new Date(day+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+1);
+      let offset=0,d;
+      for(let n=0;n<20;n++){
+        d=await call('search_activities',{bike_id:b.id,start_date_min:next.toISOString().slice(0,10)+'T00:00:00',first:100,offset});
+        d.activities.forEach(x=>after+=x.summary.distance||0);
+        if(!d.has_next_page)break;offset=d.next_offset;
+      }
+      if(d.has_next_page)throw 0;
+    }catch(e){self.disabled=pro.disabled=false;say('De ritten sinds die datum konden niet worden opgehaald, dus er is niets opgeslagen. Probeer het opnieuw.');return}
+    const km=b.km-after/1000,date=day+'T12:00:00';
+    const newest=!log.some(h=>h.date.slice(0,10)>day);
+    const prev=log.filter(h=>h.date.slice(0,10)<=day).pop();
+    const from=newest?p.start:prev?.km,part=from==null?null:Math.max(0,Math.round(km-from));
+    const all=[...log,{date,km:Math.round(km),part,by,what:wi.value.trim()}].sort((x,y)=>x.date.localeCompare(y.date)).slice(-50);
+    put(p.id,{...base,start:newest?km:p.start,interval:p.interval||0,log:all});
+  };
+  ok.onclick=()=>{
+    const km=+zi.value,mo=+mi.value;
+    if(!(km>=0&&mo>=0&&(km>0||mo>0))){say('Vul een interval in km, in maanden, of allebei.');return}
+    put(p.id,{...base,start:b.km-+ai.value,interval:km,months:mo,...(!base.sinceDate&&mo>0?{sinceDate:today}:{})});
+  };
+  self.onclick=()=>done('zelf');pro.onclick=()=>done('specialist');
+  del.onclick=()=>{if(del.dataset.sure){sel=null;save(async()=>{if(p.cal){try{await gcal('delete_event',{eventId:p.cal.id,notificationLevel:'NONE'})}catch(e){}}await col.doc(p.id).delete()})}else{del.dataset.sure=1;del.textContent='Tik nogmaals om te verwijderen'}};
+  ed.append(a,z,m,ok,w,dl2,self,pro,del);
+  box.append(det);
+  box.append(el('h3','Uitgevoerd onderhoud'));
+  if(!log.length)box.append(el('p','Nog geen onderhoud genoteerd.','sub'));
+  log.slice().reverse().forEach(h=>{
+    const d=el('div',null,'entry');
+    d.append(el('div',h.what||'Geen omschrijving'),paint(`${new Date(h.date).toLocaleDateString('nl-NL')}, ${h.by==='zelf'?'door mijzelf':'door specialist'}, bij ${nl(h.km)} km${since(h)}${h.part!=null?`, onderdeel ${nl(h.part)} km`:''} (${ago(h.date)})`));
+    box.append(d);
+  });
+  return box;
+}
+/* ---------- fiets ---------- */
+function bikeView(v,b){
+  const mine=parts.filter(p=>p.bike===b.id).sort((x,y)=>info(x,b).r-info(y,b).r);
+  const chosen=mine.find(p=>p.id===sel);
+  if(chosen&&!wide.matches){setHeader(chosen.name,()=>{sel=null;render()});v.append(detail(chosen,b));return}
+  setHeader(b.name,()=>{cur=null;sel=null;render()});
+  v.append(el('p',`${nl(b.km)} km totaal`+(pace[b.id]>0?`, gemiddeld ${nl(pace[b.id])} km per week in de laatste 90 dagen`:''),'note'));
+  if(!col){v.append(el('p','Onderdelen opslaan kan in deze weergave niet. Open de gepubliceerde app terwijl je bent ingelogd.','note'));return}
+  if(!loaded){v.append(el('p','Onderdelen laden…','note'));return}
+  const list=el('section',null,'panel');list.append(el('h3','Onderdelen, volgende onderhoudsbeurt'));
+  mine.forEach(p=>{
+    const i=info(p,b),lv=level(p,b),it=el('button',null,'item'+(p===chosen?' sel':''));
+    it.append(el('span',p.name.slice(0,1).toUpperCase(),'ic'));
+    const c=el('span'),l1=el('span',null,'line'),l2=el('span',null,'line');
+    l1.append(el('span',p.name),el('span',i.over?'Over tijd':i.days!=null?`${nl(i.days)} dagen`:i.kmOn?`${nl(i.left)} km`:'Geen datum'));
+    const bits=i.over?[dueText(i)]:[i.kmOn?`Nog ${nl(i.left)} km`:null,i.tDays!=null?`${nl(i.tDays)} dagen`:null].filter(Boolean);
+    l2.append(el('span',bits.length?bits.join(' of '):'Nog geen startdatum','sub'));
+    c.append(l1,l2,bar(i.r,lv));
+    it.append(c,el('span','›','chev'));
+    it.onclick=()=>{sel=p.id;document.activeElement?.blur();render();if(!wide.matches)scrollTo(0,0)};
+    list.append(it);
+  });
+  if(!mine.length){
+    list.append(el('p','Nog geen onderdelen. Begin met de standaardset en pas daarna per onderdeel de gereden km aan.','sub'));
+    const s=el('button','Voeg standaardonderdelen toe','btn main');
+    s.onclick=()=>{s.disabled=true;DEF.forEach(([name,interval,months])=>put(newId(),{bike:b.id,name,interval,months,start:b.km,...(months>0?{sinceDate:isoDay()}:{})}))};list.append(s);
+  }
+  const cols=el('div',null,wide.matches&&chosen?'cols':'');
+  cols.append(list);if(chosen&&wide.matches)cols.append(detail(chosen,b));v.append(cols);
+  const all=mine.flatMap(p=>(p.log||[]).map(h=>({...h,name:p.name}))).sort((x,y)=>y.date.localeCompare(x.date));
+  if(all.length){
+    const box=el('details',null,'panel');box.open=logOpen;box.ontoggle=()=>logOpen=box.open;box.append(el('summary','Onderhoud'));
+    all.forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${new Date(h.date).toLocaleDateString('nl-NL')} (${ago(h.date)}), ${h.by==='zelf'?'door mijzelf':'door specialist'}, fietsstand ${nl(h.km)} km${since(h)}${h.part!=null?`, onderdeel ${nl(h.part)} km`:''}`));box.append(d)});
+    v.append(box);
+  }
+  const rd=el('details',null,'panel');rd.open=ridesOpen;
+  rd.ontoggle=()=>{ridesOpen=rd.open;if(rd.open&&!rides[b.id])loadRides(b.id)};
+  rd.append(el('summary','Ritten met deze fiets'));
+  const R=rides[b.id];
+  if(!R||(R.loading&&!R.items.length))rd.append(el('p','Ritten ophalen…','sub'));
+  else{
+    if(R.error)rd.append(el('p',R.error,'sub'));
+    const tot=R.items.reduce((s,x)=>s+x.km,0);
+    rd.append(el('p',`${nl(R.items.length)}${R.more?'+':''} ritten, samen ${nl(tot)} km${R.more?' (nog niet alles geladen)':''}`,'sub'));
+    R.items.forEach(x=>{const d=el('div',null,'entry');d.append(el('div',x.name),el('p',`${new Date(x.date).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} km`));rd.append(d)});
+    if(R.more){const mb=el('button',R.loading?'Laden…':'Toon meer ritten','btn');mb.disabled=R.loading;mb.onclick=()=>loadRides(b.id);rd.append(mb)}
+  }
+  v.append(rd);
+  const f=el('form',null,'add panel'),[n,ni]=field('Nieuw onderdeel','','text'),[a,ai]=field('Al gereden km',0),[z,zi]=field('Onderhoud na km (0 = geen)',3000),[m,mi]=field('Onderhoud na maanden (0 = geen)',0);
+  n.className='wide';m.className='wide';const add=el('button','Onderdeel toevoegen','btn main wide');add.type='submit';
+  f.append(n,a,z,m,add);
+  f.onsubmit=e=>{
+    e.preventDefault();
+    const km=+zi.value,mo=+mi.value;
+    if(!(km>=0&&mo>=0&&(km>0||mo>0))){say('Vul een interval in km, in maanden, of allebei.');return}
+    put(newId(),{bike:b.id,name:ni.value.trim(),start:b.km-+ai.value,interval:km,months:mo,...(mo>0?{sinceDate:isoDay()}:{})}).then(render);
+  };
+  v.append(f);
+  const c=calBox();if(c&&mine.length)v.append(c);
+}
+async function loadRides(id){
+  const R=rides[id]||(rides[id]={items:[],next:0,more:true,loading:false});
+  if(R.loading||!R.more)return;
+  R.loading=true;R.error='';render();
+  try{
+    const d=await call('search_activities',{bike_id:id,first:50,offset:R.next});
+    d.activities.forEach(a=>R.items.push({id:a.id,name:a.name,date:a.start_local,km:(a.summary.distance||0)/1000}));
+    R.more=!!d.has_next_page;R.next=d.next_offset??R.next+50;
+  }catch(e){R.error='Ritten ophalen mislukte. Probeer het opnieuw.'}
+  R.loading=false;render();
+}
+function render(){
+  if($('view').contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  alerts();
+  const v=$('view');v.replaceChildren();
+  if(!bikes.length)return;
+  const b=bikes.find(x=>x.id===cur);
+  if(b)bikeView(v,b);else overview(v);
+  if(calCfg.on)scheduleSync();
+}
+(async()=>{
+  const use=n=>window.claude?.use(n);
+  mcp=await use('mcp');
+  if(!mcp){say('Strava is hier niet bereikbaar. Open de gepubliceerde app in Claude.');return}
+  try{
+    const d=await call('get_gear',{gear_types:['Bike']});
+    bikes=d.gear.filter(g=>!g.retired&&g.gear_id.id!=='17547752').map(g=>({id:g.gear_id.id,name:g.name,km:g.total_distance/1000,type:{Road:'Racefiets',Gravel:'Gravelfiets'}[g.frame_type]||'Fiets'}));
+  }catch(e){say('Strava gaf geen gegevens. Controleer of Strava gekoppeld is, je abonnement actief is en je toegang hebt toegestaan, en herlaad.');return}
+  if(!bikes.length){say('Geen actieve fietsen gevonden. Voeg een fiets toe in Strava en herlaad.');return}
+  $('msg').replaceChildren();render();
+  (async()=>{for(const b of bikes)await loadPace(b.id)})();
+  use('downloads').then(x=>{dl=x;render()}).catch(()=>{});
+  const db=await use('db'),user=await use('user');
+  const uid=user&&await user.id();
+  if(db&&uid){
+    col=db.collection('data/users/'+uid);render();
+    col.onSnapshot(s=>{const all=s.docs.map(x=>({id:x.id,...x.data()}));calCfg=all.find(x=>x.id==='_cal')||{on:false};parts=all.filter(x=>x.id!=='_cal');loaded=true;render()},()=>say('Onderdelen laden lukte niet. Herlaad de pagina.'));
+  }
+})();
+</script></body></html>
