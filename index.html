@@ -47,10 +47,13 @@ main{max-width:1280px;margin:auto}
 .km{color:var(--km);font-weight:600}
 .entry{border-top:1px solid var(--line);padding:12px 0}
 .entry p{margin:2px 0 0;color:var(--mute)}
-.entry.longest div,.entry.longest p{font-weight:700;color:var(--late)}
+.entry.longest div,.entry.longest p{font-weight:700;color:var(--ink)}
 .rbar{height:6px;background:var(--track);margin-top:8px}
 .rbar i{display:block;height:100%;background:var(--mute)}
 .entry.longest .rbar i{background:var(--late)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.chip{border:1px solid #666;padding:8px 14px;min-height:40px;border-radius:20px}
+.chip.on{background:#fff;color:#000;border-color:#fff;font-weight:600}
 .edit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-bottom:12px}
 label{font-size:.85rem;color:var(--mute);display:block}
 input{width:100%;background:#0c0c0c;border:1px solid var(--line);padding:9px 11px;border-radius:4px;color:var(--ink)}
@@ -96,7 +99,7 @@ const BIKE_SVG='<svg viewBox="0 0 400 220" fill="none" stroke="#fff" stroke-widt
 const PHOTOS={'16877010':'filante.jpg','13689077':'rave.jpg'};
 let sel=null,logOpen=false,cur=null,bikes=[],parts=[],col,mcp,dl,pace={},loaded=false;
 let calCfg={on:false},syncing=false,calStatus='',calFailed=false,syncT=null;
-let rides={},ridesOpen=false;
+let rides={},ridesOpen=false,ridesShow=25,logShow=10;
 const wide=matchMedia('(min-width:640px)');wide.onchange=()=>render();
 const nl=n=>Math.round(n).toLocaleString('nl-NL');
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -423,21 +426,26 @@ function bikeView(v,b){
   const all=mine.flatMap(p=>(p.log||[]).map(h=>({...h,name:p.name}))).sort((x,y)=>y.date.localeCompare(x.date));
   if(all.length){
     const box=el('details',null,'panel');box.open=logOpen;box.ontoggle=()=>logOpen=box.open;box.append(el('summary','Onderhoud'));
-    all.forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${new Date(h.date).toLocaleDateString('nl-NL')} (${ago(h.date)}), ${h.by==='zelf'?'door mijzelf':'door specialist'}, fietsstand ${nl(h.km)} km${since(h)}${h.part!=null?`, onderdeel ${nl(h.part)} km`:''}`));box.append(d)});
+    const pick=el('div',null,'chips');
+    [5,10,25,Infinity].forEach(n=>{const c=el('button',n===Infinity?'Alle':String(n),'chip'+(n===logShow?' on':''));c.onclick=()=>{logShow=n;render()};pick.append(c)});
+    box.append(el('p','Aantal tonen','sub'),pick,el('p',`${nl(Math.min(logShow,all.length))} van ${nl(all.length)} onderhoudsmomenten`,'sub'));
+    all.slice(0,logShow).forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${new Date(h.date).toLocaleDateString('nl-NL')} (${ago(h.date)}), ${h.by==='zelf'?'door mijzelf':'door specialist'}, fietsstand ${nl(h.km)} km${since(h)}${h.part!=null?`, onderdeel ${nl(h.part)} km`:''}`));box.append(d)});
     v.append(box);
   }
   const rd=el('details',null,'panel');rd.open=ridesOpen;
-  rd.ontoggle=()=>{ridesOpen=rd.open;if(rd.open&&!rides[b.id])loadRides(b.id)};
+  rd.ontoggle=()=>{ridesOpen=rd.open;if(rd.open)ensureRides(b.id)};
   rd.append(el('summary','Ritten met deze fiets'));
   const R=rides[b.id];
   if(!R||(R.loading&&!R.items.length))rd.append(el('p','Ritten ophalen…','sub'));
   else{
     if(R.error)rd.append(el('p',R.error,'sub'));
-    const tot=R.items.reduce((s,x)=>s+x.km,0);
-    rd.append(el('p',`${nl(R.items.length)}${R.more?'+':''} ritten, samen ${nl(tot)} km${R.more?' (nog niet alles geladen)':''}`,'sub'));
-    const top=Math.max(...R.items.map(x=>x.km));
-    R.items.forEach(x=>{const d=el('div',null,'entry'+(x.km===top?' longest':''));d.append(el('div',x.name),el('p',`${new Date(x.date).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(x.km/top));rd.append(d)});
-    if(R.more){const mb=el('button',R.loading?'Laden…':'Toon meer ritten','btn');mb.disabled=R.loading;mb.onclick=()=>loadRides(b.id);rd.append(mb)}
+    const shown=R.items.slice(0,ridesShow),tot=shown.reduce((s,x)=>s+x.km,0),pick=el('div',null,'chips');
+    [10,25,50,100,Infinity].forEach(n=>{const c=el('button',n===Infinity?'Alle':String(n),'chip'+(n===ridesShow?' on':''));c.onclick=()=>{ridesShow=n;render();ensureRides(b.id)};pick.append(c)});
+    rd.append(el('p','Aantal ritten tonen','sub'),pick);
+    rd.append(el('p',`${nl(shown.length)} ritten, samen ${nl(tot)} km${R.loading?' (laden…)':''}`,'sub'));
+    const top=Math.max(0,...shown.map(x=>x.km));
+    shown.forEach(x=>{const d=el('div',null,'entry'+(x.km===top?' longest':''));d.append(el('div',x.name),el('p',`${new Date(x.date).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(x.km/top));rd.append(d)});
+    if(R.error){const mb=el('button','Opnieuw proberen','btn');mb.onclick=()=>ensureRides(b.id);rd.append(mb)}
   }
   v.append(rd);
   const f=el('form',null,'add panel'),[n,ni]=field('Nieuw onderdeel','','text'),[a,ai]=field('Al gereden km',0),[z,zi]=field('Onderhoud na km (0 = geen)',3000),[m,mi]=field('Onderhoud na maanden (0 = geen)',0);
@@ -450,6 +458,13 @@ function bikeView(v,b){
     put(newId(),{bike:b.id,name:ni.value.trim(),start:b.km-+ai.value,interval:km,months:mo,...(mo>0?{sinceDate:isoDay()}:{})}).then(render);
   };
   v.append(f);
+}
+async function ensureRides(id){
+  while(true){
+    const R=rides[id];
+    if(R&&(R.loading||R.error||!R.more||R.items.length>=ridesShow))return;
+    await loadRides(id);
+  }
 }
 function rb(r){const b=el('div',null,'rbar'),i=el('i');i.style.width=Math.max(2,r*100)+'%';b.append(i);return b}
 async function loadRides(id){
