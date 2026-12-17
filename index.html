@@ -47,7 +47,8 @@ main{max-width:1280px;margin:auto}
 .km{color:var(--km);font-weight:600}
 .entry{border-top:1px solid var(--line);padding:12px 0}
 .entry p{margin:2px 0 0;color:var(--mute)}
-.entry.longest div,.entry.longest p{font-weight:700;color:var(--ink)}
+.entry.longest div,.entry.longest p{font-weight:700}
+.entry.ride div,.entry.ride p{color:var(--rc)}
 .rbar{height:6px;background:var(--track);margin-top:8px}
 .rbar i{display:block;height:100%}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
@@ -444,7 +445,7 @@ function bikeView(v,b){
     rd.append(el('p','Aantal ritten tonen','sub'),pick);
     rd.append(el('p',`${nl(shown.length)} ritten, samen ${nl(tot)} km${R.loading?' (laden…)':''}`,'sub'));
     const top=Math.max(0,...shown.map(x=>x.km));
-    shown.forEach(x=>{const d=el('div',null,'entry'+(x.km===top?' longest':''));d.append(el('div',x.name),el('p',`${new Date(x.date).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(x.km/top));rd.append(d)});
+    shown.forEach(x=>{const d=el('div',null,'entry ride'+(x.km===top?' longest':''));d.style.setProperty('--rc',gcol(x.km/top));d.append(el('div',x.name),el('p',`${new Date(x.date).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString('nl-NL',{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(x.km/top));rd.append(d)});
     if(R.error){const mb=el('button','Opnieuw proberen','btn');mb.onclick=()=>ensureRides(b.id);rd.append(mb)}
   }
   v.append(rd);
@@ -465,6 +466,12 @@ async function ensureRides(id){
     if(R&&(R.loading||R.error||!R.more||R.items.length>=ridesShow))return;
     await loadRides(id);
   }
+}
+function gcol(r){
+  const S=[[0,[255,23,68]],[.35,[255,230,0]],[.65,[92,240,112]],[1,[92,240,112]]];
+  r=Math.max(0,Math.min(1,r||0));
+  for(let k=1;k<S.length;k++)if(r<=S[k][0]){const[a,A]=S[k-1],[c,C]=S[k],t=(r-a)/(c-a);return `rgb(${A.map((v,j)=>Math.round(v+(C[j]-v)*t)).join(',')})`}
+  return 'rgb(92,240,112)';
 }
 function rb(r){const b=el('div',null,'rbar'),i=el('i'),w=Math.max(.02,r);i.style.width=w*100+'%';i.style.background='linear-gradient(90deg,#ff1744,#ffe600 35%,#5cf070 65%)';i.style.backgroundSize=100/w+'% 100%';b.append(i);return b}
 async function loadRides(id){
