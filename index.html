@@ -395,7 +395,8 @@ function detail(p,b){
 }
 /* ---------- fiets ---------- */
 function bikeView(v,b){
-  const mine=parts.filter(p=>p.bike===b.id).sort((x,y)=>info(x,b).r-info(y,b).r);
+  const key=i=>i.over?-1:i.days!=null?i.days:Infinity;
+  const mine=parts.filter(p=>p.bike===b.id).sort((x,y)=>{const a=info(x,b),c=info(y,b),ka=key(a),kc=key(c);return ka===kc?a.r-c.r:ka<kc?-1:1});
   const chosen=mine.find(p=>p.id===sel);
   if(chosen&&!wide.matches){setHeader(chosen.name,()=>{sel=null;render()});v.append(detail(chosen,b));return}
   setHeader(b.name,()=>{cur=null;sel=null;render()});
