@@ -49,8 +49,7 @@ main{max-width:1280px;margin:auto}
 .entry p{margin:2px 0 0;color:var(--mute)}
 .entry.longest div,.entry.longest p{font-weight:700;color:var(--ink)}
 .rbar{height:6px;background:var(--track);margin-top:8px}
-.rbar i{display:block;height:100%;background:var(--mute)}
-.entry.longest .rbar i{background:var(--late)}
+.rbar i{display:block;height:100%}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .chip{border:1px solid #666;padding:8px 14px;min-height:40px;border-radius:20px}
 .chip.on{background:#fff;color:#000;border-color:#fff;font-weight:600}
@@ -466,7 +465,7 @@ async function ensureRides(id){
     await loadRides(id);
   }
 }
-function rb(r){const b=el('div',null,'rbar'),i=el('i');i.style.width=Math.max(2,r*100)+'%';b.append(i);return b}
+function rb(r){const b=el('div',null,'rbar'),i=el('i'),w=Math.max(.02,r);i.style.width=w*100+'%';i.style.background='linear-gradient(90deg,#ff1744,#ffe600 35%,#5cf070 65%)';i.style.backgroundSize=100/w+'% 100%';b.append(i);return b}
 async function loadRides(id){
   const R=rides[id]||(rides[id]={items:[],next:0,more:true,loading:false});
   if(R.loading||!R.more)return;
