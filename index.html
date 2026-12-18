@@ -301,10 +301,10 @@ function setHeader(title,back){
 }
 function alerts(){
   const due=[];
-  bikes.forEach(b=>parts.filter(p=>p.bike===b.id&&level(p,b)!=='ok').forEach(p=>due.push({p,b,l:level(p,b),i:info(p,b)})));
+  bikes.filter(b=>!cur||b.id===cur).forEach(b=>parts.filter(p=>p.bike===b.id&&level(p,b)!=='ok').forEach(p=>due.push({p,b,l:level(p,b),i:info(p,b)})));
   due.sort((x,y)=>x.i.r-y.i.r);
   $('alert').replaceChildren(...due.map(({p,b,l,i})=>{
-    const c=el('button',`⚠️ ${b.name}, ${p.name}: ${dueText(i)}`);
+    const c=el('button',`⚠️ ${cur?'':b.name+', '}${p.name}: ${dueText(i)}`);
     c.style.setProperty('--c',`var(--${l})`);
     c.onclick=()=>{cur=b.id;sel=p.id;render();scrollTo(0,0)};return c;
   }));
