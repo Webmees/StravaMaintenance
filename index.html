@@ -136,7 +136,7 @@ loading_s:[' (laden…)',' (loading…)'],retry:['Opnieuw proberen','Try again']
 rides_err:['Ritten ophalen mislukte. Probeer het opnieuw.','Loading rides failed. Try again.'],
 new_part:['Nieuw onderdeel','New part'],already_km:['Al gereden km','Km already ridden'],
 km_int:['Onderhoud na km (0 = geen)','Service after km (0 = none)'],mo_int:['Onderhoud na maanden (0 = geen)','Service after months (0 = none)'],
-add_part:['Onderdeel toevoegen','Add part'],need_int:['Vul een interval in km, in maanden, of allebei.','Enter an interval in km, in months, or both.'],
+add_part:['Onderdeel toevoegen','Add part'],part_name:['Naam van onderdeel','Part name'],need_int:['Vul een interval in km, in maanden, of allebei.','Enter an interval in km, in months, or both.'],
 ridden_with:['Gereden met dit onderdeel','Ridden with this part'],of_km:['{0} van {1} km','{0} of {1} km'],
 over_limit:['Onderhoud nodig, {0} km over de grens','Service needed, {0} km past the limit'],
 left_calc:['Nog {0} km, datum berekenen…','{0} km left, calculating date…'],
@@ -491,8 +491,8 @@ function detail(p,b){
   }
   if(log.length)box.append(paint(t('last_maint',ago(log[log.length-1].date),lineOf(log[log.length-1]))));
   const det=el('details'),ed=el('div',null,'edit');det.append(el('summary',t('edit')),ed);
-  const[a,ai]=field(t('ridden_km'),Math.round(i.used)),[z,zi]=field(t('km_int'),p.interval||0),[m,mi]=field(t('mo_int'),p.months||0);
-  m.className='wide';
+  const[a,ai]=field(t('ridden_km'),Math.round(i.used)),[z,zi]=field(t('km_int'),p.interval||0),[m,mi]=field(t('mo_int'),p.months||0),[nf,ni]=field(t('part_name'),p.name,'text');
+  m.className='wide';nf.className='wide';ni.maxLength=60;
   const ok=el('button',t('save_changes'),'btn'),self=el('button',t('do_self'),'btn main'),pro=el('button',t('do_pro'),'btn main'),del=el('button',t('del'),'btn');
   const[w,wi]=field(t('what_done'),'','text');wi.maxLength=200;wi.placeholder=t('ph_done');w.className='wide';
   const today=isoDay(),[dl2,di]=field(t('date_maint'),today,'date');di.max=today;dl2.className='wide';
@@ -519,11 +519,13 @@ function detail(p,b){
   ok.onclick=()=>{
     const km=+zi.value,mo=+mi.value;
     if(!(km>=0&&mo>=0&&(km>0||mo>0))){say(t('need_int'));return}
-    put(p.id,{...base,start:b.km-+ai.value,interval:km,months:mo,...(!base.sinceDate&&mo>0?{sinceDate:today}:{})});
+    const nm=ni.value.trim();if(!nm){say(t('part_name'));return}
+    if(nm!==p.name&&p.cal&&calCfg.on)gcal('update_event',{eventId:p.cal.id,summary:t('ev_title',b.name,nm),notificationLevel:'NONE'}).catch(()=>{});
+    put(p.id,{...base,name:nm,start:b.km-+ai.value,interval:km,months:mo,...(!base.sinceDate&&mo>0?{sinceDate:today}:{})});
   };
   self.onclick=()=>done('zelf');pro.onclick=()=>done('specialist');
   del.onclick=()=>{if(del.dataset.sure){sel=null;save(async()=>{if(p.cal){try{await gcal('delete_event',{eventId:p.cal.id,notificationLevel:'NONE'})}catch(e){}}await col.doc(p.id).delete()})}else{del.dataset.sure=1;del.textContent=t('del_sure')}};
-  ed.append(a,z,m,ok,w,dl2,self,pro);
+  ed.append(nf,a,z,m,ok,w,dl2,self,pro);
   /* onderdeel naar een andere fiets: de gereden km van het onderdeel gaan mee */
   const others=bikes.filter(x=>x.id!==b.id);
   if(others.length){
