@@ -156,7 +156,7 @@ since_fail:['De ritten sinds die datum konden niet worden opgehaald, dus er is n
 done_h:['Uitgevoerd onderhoud','Maintenance done'],none_yet:['Nog geen onderhoud genoteerd.','No maintenance recorded yet.'],no_desc:['Geen omschrijving','No description'],
 move_h:['Verplaats naar een andere fiets','Move to another bike'],move_to:['Verplaats naar {0}','Move to {0}'],
 cal_conn:['Koppel met Google Agenda','Connect Google Calendar'],
-cal_explain:['Zet de verwachte onderhoudsdata automatisch in je Google Agenda, met een herinnering 7 dagen en 1 dag van tevoren. De afspraken worden bijgewerkt zodra je de app opent.','Automatically put the expected service dates in your Google Calendar, with a reminder 7 days and 1 day before. Events are updated whenever you open the app.'],
+cal_explain:['Zet de verwachte onderhoudsdata automatisch in je Google Agenda, met een herinnering 14 dagen, 7 dagen en 1 dag van tevoren. De afspraken worden bijgewerkt zodra je de app opent.','Automatically put the expected service dates in your Google Calendar, with a reminder 14 days, 7 days and 1 day before. Events are updated whenever you open the app.'],
 cal_on:['Gekoppeld met Google Agenda.','Connected to Google Calendar.'],cal_now:['Nu bijwerken','Update now'],
 cal_off:['Ontkoppelen en afspraken verwijderen','Disconnect and delete events'],cal_off_sure:['Tik nogmaals om te ontkoppelen','Tap again to disconnect'],
 cal_dl:['Download als agendabestand','Download as calendar file'],cal_busy:['Bezig met bijwerken…','Updating…'],
@@ -327,7 +327,7 @@ function buildIcs(){
     const end=new Date(d);end.setDate(end.getDate()+1);
     const title=t('ev_title',b.name,p.name);
     L.push('BEGIN:VEVENT',`UID:${p.id}@fietsonderhoud`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(d)}`,`DTEND;VALUE=DATE:${ymd(end)}`,`SUMMARY:${icsEsc(title)}`,`DESCRIPTION:${icsEsc(whyLines(p,i).join('\n'))}`,'TRANSP:TRANSPARENT',
-      'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:-P7D','END:VALARM',
+      'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:-P14D','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:-P7D','END:VALARM',
       'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,'TRIGGER:-P1D','END:VALARM','END:VEVENT');
   }));
   L.push('END:VCALENDAR');
@@ -348,7 +348,7 @@ const gcal=(tool,args)=>mcp.callTool('Google Calendar',tool,args).then(r=>{const
 const isoD=d=>d.toLocaleDateString('sv-SE');
 function eventArgs(b,p,i,d){
   const end=new Date(d);end.setDate(end.getDate()+1);
-  return{summary:t('ev_title',b.name,p.name),description:whyLines(p,i).join('<br>'),startTime:isoD(d)+'T00:00:00',endTime:isoD(end)+'T00:00:00',allDay:true,availability:'AVAILABILITY_FREE',notificationLevel:'NONE',overrideReminders:[{method:'popup',minutes:10080},{method:'popup',minutes:1440}]};
+  return{summary:t('ev_title',b.name,p.name),description:whyLines(p,i).join('<br>'),startTime:isoD(d)+'T00:00:00',endTime:isoD(end)+'T00:00:00',allDay:true,availability:'AVAILABILITY_FREE',colorId:'11',notificationLevel:'NONE',overrideReminders:[{method:'popup',minutes:20160},{method:'popup',minutes:10080},{method:'popup',minutes:1440}]};
 }
 function calErr(e){
   if(['server_not_connected','server_not_found','needs_reauth'].includes(e?.code))return t('cal_e_conn');
@@ -368,13 +368,13 @@ async function syncAll(manual){
       const day=isoD(d);
       const create=async()=>{
         const ev=await gcal('create_event',eventArgs(b,p,i,d));
-        try{await col.doc(p.id).update({cal:{id:ev.id,date:day}})}catch(e){await gcal('delete_event',{eventId:ev.id,notificationLevel:'NONE'}).catch(()=>{});throw e}
+        try{await col.doc(p.id).update({cal:{id:ev.id,date:day,rv:3}})}catch(e){await gcal('delete_event',{eventId:ev.id,notificationLevel:'NONE'}).catch(()=>{});throw e}
       };
       if(!p.cal){await create();made++}
       else{
         const diff=Math.abs((new Date(day)-new Date(p.cal.date))/864e5);
-        if(i.over?p.cal.date>isoD(new Date()):diff>=7){
-          try{await gcal('update_event',{eventId:p.cal.id,...eventArgs(b,p,i,d)});await col.doc(p.id).update({cal:{id:p.cal.id,date:day}});moved++}
+        if(p.cal.rv!==3||(i.over?p.cal.date>isoD(new Date()):diff>=7)){
+          try{await gcal('update_event',{eventId:p.cal.id,...eventArgs(b,p,i,d)});await col.doc(p.id).update({cal:{id:p.cal.id,date:day,rv:3}});moved++}
           catch(e){if(e?.code==='tool_error'){await create();made++}else throw e}
         }
       }
