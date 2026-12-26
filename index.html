@@ -9,7 +9,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;letter-spacing:.02em;padding-bottom:env(safe-area-inset-bottom,0px);overflow-x:hidden;overflow-wrap:anywhere}
-button,input{font:inherit;letter-spacing:inherit;color:inherit}
+button,input,select{font:inherit;letter-spacing:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:14px;padding:max(18px,env(safe-area-inset-top,0px)) 20px 18px;min-height:76px}
@@ -57,8 +57,8 @@ main{max-width:1280px;margin:auto}
 .buy{margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}.buy h4{margin:0 0 4px;font-size:13px;opacity:.7;font-weight:600}.buy p{margin:2px 0}.buy .bestp{color:var(--ok,#4ade80);font-weight:600}.buy .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.buy .links a{padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:inherit;text-decoration:none;font-size:13px}
 .edit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;padding-bottom:12px}
 label{font-size:.85rem;color:var(--mute);display:block}
-input{width:100%;background:#0c0c0c;border:1px solid var(--line);padding:9px 11px;border-radius:4px;color:var(--ink)}
-input[type=date]{color-scheme:dark}
+input,select{width:100%;background:#0c0c0c;border:1px solid var(--line);padding:9px 11px;border-radius:4px;color:var(--ink)}
+input[type=date],select{color-scheme:dark}
 .btn{border:1px solid #666;padding:11px 12px;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center}
 .btn.main{background:#fff;color:#000;border-color:#fff;font-weight:600}
 .btn:disabled{opacity:.5}
@@ -136,7 +136,7 @@ rides_show:['Aantal ritten tonen','Number of rides to show'],rides_sum:['{0} rit
 loading_s:[' (laden…)',' (loading…)'],retry:['Opnieuw proberen','Try again'],
 rides_err:['Ritten ophalen mislukte. Probeer het opnieuw.','Loading rides failed. Try again.'],
 new_part:['Nieuw onderdeel','New part'],already_km:['Al gereden km','Km already ridden'],
-km_int:['Onderhoud na km (0 = geen)','Service after km (0 = none)'],mo_int:['Onderhoud na maanden (0 = geen)','Service after months (0 = none)'],
+basis:['Onderhoud op basis van','Service based on'],b_km:['Kilometers','Kilometers'],b_mo:['Maanden','Months'],b_both:['Beide (wat het eerst komt)','Both (whichever comes first)'],km_int:['Onderhoud na km (0 = geen)','Service after km (0 = none)'],mo_int:['Onderhoud na maanden (0 = geen)','Service after months (0 = none)'],
 add_part:['Onderdeel toevoegen','Add part'],part_name:['Soort onderdeel','Part type'],buy:['Kopen','Buy'],gear:['Merk en model','Brand and model'],spec:['Maat of speeds','Size or speeds'],sku:['Artikelnummer (EAN/SKU)','Article number (EAN/SKU)'],price:['Prijs (€)','Price (€)'],shop:['Winkel of link','Shop or link'],prices:['Prijsoverzicht','Price overview'],prices_none:['Nog geen prijzen. Vul ze in bij Bewerken van een onderdeel.','No prices yet. Add them under Edit on a part.'],total:['Totaal','Total'],cheapest:['Goedkoopste','Cheapest'],bprice:['Goedkoopste prijs (€)','Cheapest price (€)'],bshop:['Link goedkoopste winkel','Link to cheapest shop'],best:['Goedkoopste','Cheapest'],best_at:['Goedkoopste bij {0}','Cheapest at {0}'],pc_h:['Prijzen controleren','Price check'],pc_btn:['Controleer prijzen nu','Check prices now'],pc_busy:['Prijzen worden gecontroleerd… dit kan een minuut duren.','Checking prices… this can take a minute.'],pc_done:['Prijzen gecontroleerd om {0}. {1} bijgewerkt.','Prices checked at {0}. {1} updated.'],pc_last:['Laatst gecontroleerd: {0}. De prijzen worden elke dag automatisch gecontroleerd.','Last checked: {0}. Prices are checked automatically every day.'],pc_never:['De prijzen worden elke dag automatisch gecontroleerd, voor onderdelen met merk en model.','Prices are checked automatically every day, for parts with a brand and model.'],pc_denied:['Je hebt geen toestemming gegeven voor het controleren van prijzen.','You did not allow the price check.'],pc_fail:['Prijzen controleren lukte niet. Probeer het later opnieuw.','The price check failed. Try again later.'],find_at:['Zoek bij {0}','Search at {0}'],find_g:['Zoek in Google Shopping','Search Google Shopping'],find_b:['Zoek op FuturumShop.nl','Search FuturumShop.nl'],price_in:['Prijs','Price'],need_int:['Vul een interval in km, in maanden, of allebei.','Enter an interval in km, in months, or both.'],
 ridden_with:['Gereden met dit onderdeel','Ridden with this part'],of_km:['{0} van {1} km','{0} of {1} km'],
 over_limit:['Onderhoud nodig, {0} km over de grens','Service needed, {0} km past the limit'],
@@ -238,6 +238,12 @@ async function loadPace(id){
 async function save(fn){try{await fn()}catch(e){say(t('save_fail'))}}
 const put=(id,data)=>{document.activeElement?.blur();return save(()=>col.doc(id).set(data))};
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function basisPick(km,mo,zl,ml){
+  const l=el('label',t('basis')),s=el('select');l.className='wide';
+  [['km',t('b_km')],['mo',t('b_mo')],['both',t('b_both')]].forEach(([v,x])=>{const o=el('option',x);o.value=v;s.append(o)});
+  s.value=km>0&&mo>0?'both':mo>0?'mo':'km';
+  const upd=()=>{zl.style.display=s.value==='mo'?'none':'';ml.style.display=s.value==='km'?'none':''};
+  s.onchange=upd;upd();l.append(s);return[l,s]}
 function field(label,value,type){const l=el('label',label),i=el('input');i.type=type||'number';i.value=value;i.required=true;if(!type)i.min=0;l.append(i);return[l,i]}
 /* instellingen: taal en zichtbare fietsen */
 function savePrefs(p){
@@ -438,9 +444,9 @@ function priceBox(b0){
     if(sh){rt.append(el('br'));
       if(/^https:\/\//i.test(sh))try{const h=new URL(sh).hostname.replace(/^www\./,''),a=el('a',h);a.href=sh;a.target='_blank';a.rel='noopener noreferrer';a.style.color='inherit';rt.append(a)}catch(e){}
       else rt.append(el('small',sh));}
-    if(+p.bprice>0){rt.append(el('br'));const txt=t('best')+' '+eur(+p.bprice);
-      if(/^https:\/\//i.test(p.bshop||'')){const a=el('a',txt+' · '+hostName(p.bshop));a.href=p.bshop;a.target='_blank';a.rel='noopener noreferrer';a.style.color='inherit';rt.append(a)}
-      else rt.append(el('small',txt))}
+    if(+p.bprice>0){rt.append(el('br'));const txt=t('best')+' '+eur(+p.bprice),cheap=price>0&&+p.bprice<price;
+      if(/^https:\/\//i.test(p.bshop||'')){const a=el('a',txt+' · '+hostName(p.bshop));a.href=p.bshop;a.target='_blank';a.rel='noopener noreferrer';a.style.color=cheap?'#ff453a':'inherit';if(cheap)a.style.fontWeight='600';rt.append(a)}
+      else{const sm=el('small',txt);if(cheap)sm.style.color='#ff453a';rt.append(sm)}}
     r.append(l,rt);box.append(r);
   });
   return box;
@@ -573,6 +579,7 @@ function detail(p,b){
   const det=el('details'),ed=el('div',null,'edit');det.append(el('summary',t('edit')),ed);
   const[a,ai]=field(t('ridden_km'),Math.round(i.used)),[z,zi]=field(t('km_int'),p.interval||0),[m,mi]=field(t('mo_int'),p.months||0),[nf,ni]=field(t('part_name'),p.name,'text');
   m.className='wide';nf.className='wide';ni.maxLength=60;
+  const[bl,bs]=basisPick(p.interval||0,p.months||0,z,m);
   const opt=(k,type,cls)=>{const[l,i]=field(t(k),p[k]??'',type||'text');i.required=false;i.maxLength=200;if(type==='number')i.step='0.01';if(cls)l.className=cls;return[l,i]};
   const[gf,gi]=opt('gear',0,'wide'),[sf,si]=opt('spec'),[kf,ki]=opt('sku'),[pf,pi]=opt('price','number'),[hf,hi]=opt('shop',0,'wide'),[bpf,bpi]=opt('bprice','number'),[bsf,bsi]=opt('bshop',0,'wide');
   const ok=el('button',t('save_changes'),'btn'),self=el('button',t('do_self'),'btn main'),pro=el('button',t('do_pro'),'btn main'),del=el('button',t('del'),'btn');
@@ -599,7 +606,7 @@ function detail(p,b){
     put(p.id,{...base,start:newest?km:p.start,interval:p.interval||0,log:all});
   };
   ok.onclick=()=>{
-    const km=+zi.value,mo=+mi.value;
+    const km=bs.value==='mo'?0:+zi.value,mo=bs.value==='km'?0:+mi.value;
     if(!(km>=0&&mo>=0&&(km>0||mo>0))){say(t('need_int'));return}
     const nm=ni.value.trim();if(!nm){say(t('part_name'));return}
     if(nm!==p.name&&p.cal&&calCfg.on)gcal('update_event',{eventId:p.cal.id,summary:t('ev_title',b.name,nm),notificationLevel:'NONE'}).catch(()=>{});
@@ -612,7 +619,7 @@ function detail(p,b){
   };
   self.onclick=()=>done('zelf');pro.onclick=()=>done('specialist');
   del.onclick=()=>{if(del.dataset.sure){sel=null;save(async()=>{if(p.cal){try{await gcal('delete_event',{eventId:p.cal.id,notificationLevel:'NONE'})}catch(e){}}await col.doc(p.id).delete()})}else{del.dataset.sure=1;del.textContent=t('del_sure')}};
-  ed.append(nf,a,z,m,gf,sf,kf,pf,hf,bpf,bsf,ok,w,dl2,self,pro);
+  ed.append(nf,a,bl,z,m,gf,sf,kf,pf,hf,bpf,bsf,ok,w,dl2,self,pro);
   /* onderdeel naar een andere fiets: de gereden km van het onderdeel gaan mee */
   const others=bikes.filter(x=>x.id!==b.id);
   if(others.length){
@@ -697,11 +704,11 @@ function bikeView(v,b){
   }
   v.append(rd);
   const f=el('form',null,'add panel'),[n,ni]=field(t('new_part'),'','text'),[a,ai]=field(t('already_km'),0),[z,zi]=field(t('km_int'),3000),[m,mi]=field(t('mo_int'),0);
-  n.className='wide';m.className='wide';const add=el('button',t('add_part'),'btn main wide');add.type='submit';
-  f.append(n,a,z,m,add);
+  n.className='wide';m.className='wide';const[bl,bs]=basisPick(3000,0,z,m);const add=el('button',t('add_part'),'btn main wide');add.type='submit';
+  f.append(n,a,bl,z,m,add);
   f.onsubmit=e=>{
     e.preventDefault();
-    const km=+zi.value,mo=+mi.value;
+    const km=bs.value==='mo'?0:+zi.value,mo=bs.value==='km'?0:+mi.value;
     if(!(km>=0&&mo>=0&&(km>0||mo>0))){say(t('need_int'));return}
     put(newId(),{bike:b.id,name:ni.value.trim(),start:b.km-+ai.value,interval:km,months:mo,...(mo>0?{sinceDate:isoDay()}:{})}).then(render);
   };
