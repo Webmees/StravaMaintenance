@@ -80,6 +80,7 @@ form.add{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:20px
 .ring b{font-size:1.35rem}
 .panel{padding:16px 16px 8px}
 .item{grid-template-columns:52px 1fr 12px;gap:12px}
+.gd{display:none}.gm{display:block;opacity:.7;font-size:.85em}
 .ic{width:52px;height:52px;font-size:1.2rem}
 .edit .btn,form.add .btn{grid-column:1/-1}
 .go{padding:18px 16px}
@@ -662,10 +663,12 @@ function bikeView(v,b){
     const i=info(p,b),lv=level(p,b),it=el('button',null,'item'+(p===chosen?' sel':''));
     it.append(el('span',p.name.slice(0,1).toUpperCase(),'ic'));
     const c=el('span'),l1=el('span',null,'line'),l2=el('span',null,'line');
-    l1.append(el('span',p.name),el('span',i.over?t('overdue'):i.days!=null?t('days_n',nl(i.days)):i.kmOn?t('km_n',nl(i.left)):t('no_date')));
+    const nm=el('span',p.name);if(p.gear)nm.append(el('span',' - ','gd'),el('span',p.gear,'gm'));
+    l1.append(nm,el('span',i.over?t('overdue'):i.days!=null?t('days_n',nl(i.days)):i.kmOn?t('km_n',nl(i.left)):t('no_date')));
     const bits=i.over?[dueText(i)]:[i.kmOn?t('left_km',nl(i.left)):null,i.tDays!=null?t('days_n',nl(i.tDays)):null].filter(Boolean);
     l2.append(el('span',bits.length?bits.join(t('or_w')):t('no_start'),'sub'));
-    c.append(l1,l2,bar(i.r,lv));
+    c.append(l1,l2);
+    c.append(bar(i.r,lv));
     it.append(c,el('span','›','chev'));
     it.onclick=()=>{sel=p.id;document.activeElement?.blur();render();if(!wide.matches)scrollTo(0,0)};
     list.append(it);
