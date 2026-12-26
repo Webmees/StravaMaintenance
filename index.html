@@ -24,7 +24,7 @@ main{max-width:1280px;margin:auto}
 .hero.photo{background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.2) 40%,rgba(0,0,0,.85) 100%),var(--img) center 60%/cover;min-height:300px;aspect-ratio:16/9}
 .hero svg{position:absolute;right:-30px;top:20px;width:80%;max-width:420px;opacity:.14}
 .hero>*{position:relative}
-.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}.lbbox{position:relative;max-width:min(100%,1100px);max-height:100%;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.12);background:#000;overflow:hidden}.lbbox img{display:block;max-width:100%;max-height:calc(100vh - 32px);object-fit:contain}.lbx{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.lightbox{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px}.lbbox{position:relative;max-width:min(100%,1100px);max-height:100%;border-radius:8px;box-shadow:0 12px 48px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.12);overflow:hidden}.lbbox img{display:block;cursor:default;max-width:100%;max-height:calc(100vh - 32px);object-fit:contain}.lbx{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:26px;line-height:1;cursor:pointer}
 .hero h2{margin:0 0 30px;font-size:1.25rem;font-weight:500;text-transform:uppercase}
 .hero .meta{color:#c6c6c6;margin:0 0 4px}
 .gauges{display:flex;align-items:center;justify-content:flex-end;gap:14px;margin-top:auto}
@@ -139,7 +139,7 @@ loading_s:[' (laden…)',' (loading…)'],retry:['Opnieuw proberen','Try again']
 rides_err:['Ritten ophalen mislukte. Probeer het opnieuw.','Loading rides failed. Try again.'],
 new_part:['Nieuw onderdeel','New part'],already_km:['Al gereden km','Km already ridden'],
 photo_big:['Foto van {0} groter bekijken','View photo of {0} larger'],close:['Sluiten','Close'],basis:['Onderhoud op basis van','Service based on'],b_km:['Kilometers','Kilometers'],b_mo:['Maanden','Months'],b_both:['Beide (wat het eerst komt)','Both (whichever comes first)'],km_int:['Onderhoud na km (0 = geen)','Service after km (0 = none)'],mo_int:['Onderhoud na maanden (0 = geen)','Service after months (0 = none)'],
-add_part:['Onderdeel toevoegen','Add part'],part_name:['Soort onderdeel','Part type'],buy:['Kopen','Buy'],gear:['Merk en model','Brand and model'],spec:['Maat of speeds','Size or speeds'],sku:['Artikelnummer (EAN/SKU)','Article number (EAN/SKU)'],price:['Prijs (€)','Price (€)'],shop:['Winkel of link','Shop or link'],prices:['Prijsoverzicht','Price overview'],prices_none:['Nog geen prijzen. Vul ze in bij Bewerken van een onderdeel.','No prices yet. Add them under Edit on a part.'],total:['Totaal','Total'],cheapest:['Goedkoopste','Cheapest'],bprice:['Goedkoopste prijs (€)','Cheapest price (€)'],bshop:['Link goedkoopste winkel','Link to cheapest shop'],best:['Goedkoopste','Cheapest'],best_at:['Goedkoopste bij {0}','Cheapest at {0}'],pc_h:['Prijzen controleren','Price check'],pc_btn:['Controleer prijzen nu','Check prices now'],pc_busy:['Prijzen worden gecontroleerd… dit kan een minuut duren.','Checking prices… this can take a minute.'],pc_done:['Prijzen gecontroleerd om {0}. {1} bijgewerkt.','Prices checked at {0}. {1} updated.'],pc_last:['Laatst gecontroleerd: {0}. De prijzen worden elke dag automatisch gecontroleerd.','Last checked: {0}. Prices are checked automatically every day.'],pc_never:['De prijzen worden elke dag automatisch gecontroleerd, voor onderdelen met merk en model.','Prices are checked automatically every day, for parts with a brand and model.'],pc_denied:['Je hebt geen toestemming gegeven voor het controleren van prijzen.','You did not allow the price check.'],pc_fail:['Prijzen controleren lukte niet. Probeer het later opnieuw.','The price check failed. Try again later.'],find_at:['Zoek bij {0}','Search at {0}'],find_g:['Zoek in Google Shopping','Search Google Shopping'],find_b:['Zoek op FuturumShop.nl','Search FuturumShop.nl'],price_in:['Prijs','Price'],need_int:['Vul een interval in km, in maanden, of allebei.','Enter an interval in km, in months, or both.'],
+add_part:['Onderdeel toevoegen','Add part'],part_name:['Soort onderdeel','Part type'],buy:['Kopen','Buy'],gear:['Merk en model','Brand and model'],spec:['Maat of speeds','Size or speeds'],sku:['Artikelnummer (EAN/SKU)','Article number (EAN/SKU)'],price:['Prijs (€)','Price (€)'],shop:['Winkel of link','Shop or link'],prices:['Prijsoverzicht','Price overview'],prices_none:['Nog geen prijzen. Vul ze in bij Bewerken van een onderdeel.','No prices yet. Add them under Edit on a part.'],total:['Totaal','Total'],cheapest:['Goedkoopste','Cheapest'],bprice:['Laatst gevonden prijs elders (€)','Latest price found elsewhere (€)'],bshop:['Link winkel laatst gevonden prijs','Link to shop of latest price'],best:['Laatst gevonden','Latest found'],best_at:['Laatst gevonden bij {0}','Latest found at {0}'],pc_h:['Prijzen controleren','Price check'],pc_btn:['Controleer prijzen nu','Check prices now'],pc_busy:['Prijzen worden gecontroleerd… dit kan een minuut duren.','Checking prices… this can take a minute.'],pc_done:['Prijzen gecontroleerd om {0}. {1} bijgewerkt.','Prices checked at {0}. {1} updated.'],pc_last:['Laatst gecontroleerd: {0}. De prijzen worden elke dag automatisch gecontroleerd.','Last checked: {0}. Prices are checked automatically every day.'],pc_never:['De prijzen worden elke dag automatisch gecontroleerd, voor onderdelen met merk en model.','Prices are checked automatically every day, for parts with a brand and model.'],pc_denied:['Je hebt geen toestemming gegeven voor het controleren van prijzen.','You did not allow the price check.'],pc_fail:['Prijzen controleren lukte niet. Probeer het later opnieuw.','The price check failed. Try again later.'],find_at:['Zoek bij {0}','Search at {0}'],find_g:['Zoek in Google Shopping','Search Google Shopping'],find_b:['Zoek op FuturumShop.nl','Search FuturumShop.nl'],price_in:['Prijs','Price'],need_int:['Vul een interval in km, in maanden, of allebei.','Enter an interval in km, in months, or both.'],
 ridden_with:['Sinds laatste onderhoud:','Since last service:'],of_km:['{0} van {1} km','{0} of {1} km'],
 over_limit:['Onderhoud nodig, {0} km over de grens','Service needed, {0} km past the limit'],
 left_calc:['Nog {0} km, datum berekenen…','{0} km left, calculating date…'],
@@ -204,7 +204,7 @@ function showPhoto(src,name){
   const x=el('button','×','lbx');x.setAttribute('aria-label',t('close'));
   const close=()=>{ov.remove();document.removeEventListener('keydown',kd);prev&&prev.focus&&prev.focus()},prev=document.activeElement;
   const kd=e=>{if(e.key==='Escape')close()};
-  x.onclick=close;ov.onclick=e=>{if(e.target===ov)close()};document.addEventListener('keydown',kd);
+  x.onclick=close;ov.onclick=e=>{if(e.target!==im)close()};document.addEventListener('keydown',kd);
   box.append(im,x);ov.append(box);document.body.append(ov);x.focus();
 }
 const photoOf=id=>(prefs.photos&&prefs.photos[id])||PHOTOS[id];
@@ -456,14 +456,14 @@ function priceBox(b0){
     if(sh){rt.append(el('br'));
       if(/^https:\/\//i.test(sh))try{const h=new URL(sh).hostname.replace(/^www\./,''),a=el('a',h);a.href=sh;a.target='_blank';a.rel='noopener noreferrer';a.style.color='inherit';rt.append(a)}catch(e){}
       else rt.append(el('small',sh));}
-    if(+p.bprice>0){rt.append(el('br'));const txt=t('best')+' '+eur(+p.bprice),cheap=price>0&&+p.bprice<price;
+    if(+p.bprice>0){rt.append(el('br'));const txt=t('best')+' '+eur(+p.bprice)+(p.bdate?' ('+fdate(p.bdate,{day:'numeric',month:'short'})+')':''),cheap=price>0&&+p.bprice<price;
       if(/^https:\/\//i.test(p.bshop||'')){const a=el('a',txt+' · '+hostName(p.bshop));a.href=p.bshop;a.target='_blank';a.rel='noopener noreferrer';a.style.color=cheap?'#ff453a':'inherit';if(cheap)a.style.fontWeight='600';rt.append(a)}
       else{const sm=el('small',txt);if(cheap)sm.style.color='#ff453a';rt.append(sm)}}
     r.append(l,rt);box.append(r);
   });
   return box;
 }
-const PC_PROMPT='Zoek op het web de laagste actuele prijs (in euro, inclusief btw, zonder verzendkosten) voor elk onderdeel hieronder, bij webshops die naar Nederland leveren. Gebruik alleen de gewone productpagina van een webshop: nooit een document, PDF, prijslijst, catalogus of printversie (zoals een link met /print/). Neem alleen een prijs over als je die op een productpagina hebt gezien en het precies hetzelfde product is (zelfde merk, model, maat en aantal speeds). Antwoord ALLEEN met JSON, een lijst met voor elk onderdeel {"id":"...","price":getal of null,"url":"https://... productpagina of null","shop":"naam of null"}. Onderdelen: ';
+const PC_PROMPT='Zoek op het web de meest recente (actuele) prijs in euro, inclusief btw en zonder verzendkosten, voor elk onderdeel hieronder. Geef per onderdeel twee prijzen. (1) shop_price: de actuele prijs bij dezelfde webshop als shop_url (alleen als shop_url is ingevuld). (2) other_price: de laagste actuele prijs bij een andere webshop die naar Nederland levert, met other_url (de productpagina) en other_shop (naam). Gebruik alleen de gewone productpagina van een webshop: nooit een document, PDF, prijslijst, catalogus of printversie (zoals een link met /print/). Neem alleen een prijs over als je die op een productpagina hebt gezien en het precies hetzelfde product is (zelfde merk, model, maat en aantal speeds). Verzin nooit een prijs of link. Antwoord ALLEEN met JSON, een lijst met voor elk onderdeel {"id":"...","shop_price":getal of null,"other_price":getal of null,"other_url":"https://... of null","other_shop":"naam of null"}. Onderdelen: ';
 const isDocUrl=u=>/\/print\/|[?&\/](print|printable|printversion)\b|\.(pdf|docx?|xlsx?|pptx?|csv)(\?|#|$)|\/(download|downloads|documents?)\//i.test(u||'');
 async function priceCheck(manual){
   if(!smp||pcBusy||!col||!loaded)return;
@@ -472,17 +472,20 @@ async function priceCheck(manual){
   if(!list.length)return;
   pcTried=true;pcBusy=true;pcMsg=t('pc_busy');render();
   try{
-    const items=list.map(p=>({id:p.id,product:[p.gear,p.spec].filter(Boolean).join(' '),ean:p.sku||null}));
+    const items=list.map(p=>({id:p.id,product:[p.gear,p.spec].filter(Boolean).join(' '),ean:p.sku||null,shop_url:/^https:\/\//i.test(p.shop||'')&&!isDocUrl(p.shop)?p.shop:null}));
     const res=await smp.json(PC_PROMPT+JSON.stringify(items),{webSearch:true,cache:false});
     const arr=Array.isArray(res)?res:(res&&Array.isArray(res.results)?res.results:[]);
-    let n=0;
+    let n=0;const okP=v=>Number.isFinite(v)&&v>0&&v<5000,rd=v=>Math.round(v*100)/100;
     for(const p of list){
-      if(p.bman)continue;
-      const r=arr.find(x=>x&&x.id===p.id);
-      const price=r?+r.price:NaN,url=r?String(r.url||''):'';
-      const ok=Number.isFinite(price)&&price>0&&price<5000&&/^https:\/\//i.test(url)&&!isDocUrl(url)&&(!(+p.price>0)||price<+p.price);
-      if(ok){await col.doc(p.id).update({bprice:Math.round(price*100)/100,bshop:url,bauto:true});n++}
-      else if(p.bauto){await col.doc(p.id).update({bprice:null,bshop:null,bauto:false});n++}
+      const r=arr.find(x=>x&&x.id===p.id)||{},upd={};
+      const sp=+r.shop_price;
+      if(items.find(x=>x.id===p.id).shop_url&&okP(sp)&&rd(sp)!==+p.price){upd.price=rd(sp);upd.pdate=isoDay()}
+      if(!p.bman){
+        const op=+r.other_price,url=String(r.other_url||'');
+        if(okP(op)&&/^https:\/\//i.test(url)&&!isDocUrl(url)){if(rd(op)!==+p.bprice||url!==p.bshop){upd.bprice=rd(op);upd.bshop=url;upd.bdate=isoDay()}upd.bauto=true}
+        else if(p.bauto){upd.bprice=null;upd.bshop=null;upd.bdate=null;upd.bauto=false}
+      }
+      if(Object.keys(upd).length){await col.doc(p.id).update(upd);n++}
     }
     await col.doc('_pc').set({date:isoDay(),at:Date.now()});
     pcMsg=t('pc_done',new Date().toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}),n);
@@ -554,7 +557,7 @@ function overview(v){
 /* ---------- onderdeel ---------- */
 function detail(p,b){
   const i=info(p,b),lv=level(p,b),log=p.log||[];
-  const SHOPF=['gear','spec','sku','price','shop','bprice','bshop','bman','bauto'];
+  const SHOPF=['pdate','bdate','gear','spec','sku','price','shop','bprice','bshop','bman','bauto'];
   const base={bike:p.bike,name:p.name,log,months:p.months||0,...Object.fromEntries(SHOPF.filter(k=>p[k]!=null&&p[k]!=='').map(k=>[k,p[k]])),...(p.sinceDate?{sinceDate:p.sinceDate}:{}),...(p.cal?{cal:p.cal}:{})};
   const box=el('section',null,'panel');
   box.append(el('h3',p.name));
@@ -579,10 +582,10 @@ function detail(p,b){
     const info2=[p.gear,p.spec,p.sku&&('EAN/SKU '+p.sku)].filter(Boolean).join(' · ');
     if(info2)bx.append(el('p',info2));
     const pl=[];
-    if(p.price!=null&&p.price!=='')pl.push(t('price_in')+': '+(+p.price).toLocaleString(loc(),{style:'currency',currency:'EUR'}));
+    if(p.price!=null&&p.price!=='')pl.push(t('price_in')+': '+(+p.price).toLocaleString(loc(),{style:'currency',currency:'EUR'})+(p.pdate?' ('+fdate(p.pdate,{day:'numeric',month:'short'})+')':''));
     if(p.shop&&!/^https:\/\//i.test(p.shop))pl.push(p.shop);
     if(pl.length)bx.append(el('p',pl.join(' · ')));
-    if(p.bprice!=null&&p.bprice!==''&&+p.bprice>0)bx.append(el('p',t('best')+': '+(+p.bprice).toLocaleString(loc(),{style:'currency',currency:'EUR'}),'bestp'));
+    if(p.bprice!=null&&p.bprice!==''&&+p.bprice>0)bx.append(el('p',t('best')+': '+(+p.bprice).toLocaleString(loc(),{style:'currency',currency:'EUR'})+(p.bdate?' ('+fdate(p.bdate,{day:'numeric',month:'short'})+')':''),'bestp'));
     const links=el('div',null,'links'),lk=(txt,href)=>{const a=el('a',txt);a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.append(a)};
     if(p.shop&&/^https:\/\//i.test(p.shop))try{{const h=new URL(p.shop).hostname.replace(/^www\./,'');lk(t('find_at',h.charAt(0).toUpperCase()+h.slice(1)),p.shop)}}catch(e){}
     if(p.bshop&&/^https:\/\//i.test(p.bshop)){lk(t('best_at',hostName(p.bshop)),p.bshop)}
@@ -627,6 +630,8 @@ function detail(p,b){
     Object.keys(extra).forEach(k=>{if(extra[k]===''||extra[k]==null)delete extra[k]});
     const chg=String(extra.bprice??'')!==String(p.bprice??'')||(extra.bshop||'')!==(p.bshop||'');
     if(chg)extra.bman=true;else{if(p.bman)extra.bman=true;if(p.bauto)extra.bauto=true}
+    if(chg)extra.bdate=isoDay();else if(p.bdate)extra.bdate=p.bdate;
+    if(String(extra.price??'')!==String(p.price??''))extra.pdate=isoDay();else if(p.pdate)extra.pdate=p.pdate;
     SHOPF.forEach(k=>delete base[k]);
     put(p.id,{...base,...extra,name:nm,start:b.km-+ai.value,interval:km,months:mo,...(!base.sinceDate&&mo>0?{sinceDate:today}:{})});
   };
