@@ -385,16 +385,24 @@ async function syncAll(manual){
     for(const b of bikes)for(const p of parts.filter(x=>x.bike===b.id)){
       const i=info(p,b),d=dueDate(i);if(!d)continue;
       const day=isoD(d);
+      const storedCal=async()=>{try{const sn=await col.doc(p.id).get();return sn.exists?(sn.data().cal||null):null}catch(e){return undefined}};
       const create=async()=>{
+        /* nog eens vers kijken: een ander scherm of apparaat kan al een afspraak gemaakt hebben */
+        const f0=await storedCal();if(f0&&f0.id)return false;
         const ev=await gcal('create_event',eventArgs(b,p,i,d));
         try{await col.doc(p.id).update({cal:{id:ev.id,date:day,rv:3}})}catch(e){await gcal('delete_event',{eventId:ev.id,notificationLevel:'NONE'}).catch(()=>{});throw e}
+        /* na even wachten controleren: staat er een andere afspraak in de database, dan is die van mij dubbel */
+        await new Promise(r=>setTimeout(r,2500+Math.random()*1500));
+        const f1=await storedCal();
+        if(f1&&f1.id&&f1.id!==ev.id){await gcal('delete_event',{eventId:ev.id,notificationLevel:'NONE'}).catch(()=>{});return false}
+        return true;
       };
-      if(!p.cal){await create();made++}
+      if(!p.cal){if(await create())made++}
       else{
         const diff=Math.abs((new Date(day)-new Date(p.cal.date))/864e5);
         if(p.cal.rv!==3||(i.over?p.cal.date>isoD(new Date()):diff>=7)){
           try{await gcal('update_event',{eventId:p.cal.id,...eventArgs(b,p,i,d)});await col.doc(p.id).update({cal:{id:p.cal.id,date:day,rv:3}});moved++}
-          catch(e){if(e?.code==='tool_error'){await create();made++}else throw e}
+          catch(e){if(e?.code==='tool_error'){if(await create())made++}else throw e}
         }
       }
     }
