@@ -64,3 +64,24 @@ function priceUpdates(p,r,shopUrl,today){
   }
   return upd;
 }
+
+/* Eén onderhoudsmoment aanpassen of verwijderen (patch=null). Geeft het nieuwe logboek en de nieuwe startstand.
+   idx = plaats in p.log. 'start' volgt het nieuwste moment, alleen als dat moment wijzigt. */
+function editLog(p,idx,patch){
+  const log=(p.log||[]).map(h=>({...h}));
+  if(idx<0||idx>=log.length)return{log:p.log||[],start:p.start};
+  const newest=l=>l.reduce((m,h,i)=>!m||h.date>=m.h.date?{h,i}:m,null);
+  const wasNewest=newest(log).i===idx;
+  if(patch)log[idx]={...log[idx],...patch};else log.splice(idx,1);
+  const hit=patch?log[idx]:null;
+  log.sort((x,y)=>x.date.localeCompare(y.date));
+  /* onderdeel-km tussen twee momenten opnieuw uitrekenen waar een voorganger is */
+  for(let i=1;i<log.length;i++)if(hit&&(log[i]===hit||log[i-1]===hit)||!hit)log[i].part=Math.max(0,Math.round(log[i].km-log[i-1].km));
+  let start=p.start;
+  const n=log.length?newest(log):null;
+  if(n&&(wasNewest||(hit&&n.h===hit)||!hit&&wasNewest))start=n.h.km;
+  return{log,start};
+}
+
+/* totaal gereden met het onderdeel: km sinds het laatste onderhoud plus de km tussen eerdere onderhoudsmomenten */
+const totalKm=(p,used)=>used+(p.log||[]).reduce((s,h)=>s+(h.part>0?h.part:0),0);

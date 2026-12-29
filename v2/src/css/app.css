@@ -43,6 +43,8 @@ main{max-width:1280px;margin:auto}
 .stat{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
 .km{color:var(--km);font-weight:600}
 .entry{border-top:1px solid var(--line);padding:12px 0}
+.odo{margin-top:2px}
+.odo .stat{padding:1px 0;color:var(--mute)}
 .entry p{margin:2px 0 0;color:var(--mute)}
 .entry.longest div,.entry.longest p{font-weight:700}
 .entry.ride div,.entry.ride p{color:var(--rc)}

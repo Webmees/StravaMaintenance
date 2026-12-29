@@ -64,3 +64,11 @@ function alerts(){
     c.onclick=()=>{S.cur=b.id;S.sel=p.id;render();scrollTo(0,0)};return c;
   }));
 }
+
+/* regels bij een onderhoudsmoment: fietsstand en km daarna (alleen als het moment op deze fiets was) */
+function odoLines(h,b){
+  const box=el('div',null,'odo'),row=(l,v,c)=>{const r=el('div',null,'stat');r.append(el('span',l),el('span',v,c));return r};
+  box.append(row(t('m_odo'),t('km_n',nl(h.km)),'km'));
+  if(b&&(!h.bike||h.bike===b.id))box.append(row(t('m_after'),t('km_n',nl(Math.max(0,b.km-h.km))),'km'));
+  return box;
+}

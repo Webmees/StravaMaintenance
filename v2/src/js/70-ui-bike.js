@@ -21,8 +21,9 @@ function detail(p,b){
   const base={bike:p.bike,name:p.name,log,months:p.months||0,...Object.fromEntries(SHOPF.filter(k=>p[k]!=null&&p[k]!=='').map(k=>[k,p[k]])),...(p.sinceDate?{sinceDate:p.sinceDate}:{}),...(p.cal?{cal:p.cal}:{})};
   const box=el('section',null,'panel');
   box.append(el('h3',p.name));
-  const s1=el('div',null,'stat');s1.append(el('span',t('ridden_with')),el('span',i.kmOn?t('of_km',nl(i.used),nl(p.interval)):t('km_n',nl(i.used))));
-  box.append(s1,bar(i.r,lv));
+  const s1=el('div',null,'stat');s1.append(el('span',t(log.length?'ridden_with':'since_buy')),el('span',i.kmOn?t('of_km',nl(i.used),nl(p.interval)):t('km_n',nl(i.used))));
+  const s2=el('div',null,'stat');s2.append(el('span',t('total_with')),el('span',t('km_n',nl(totalKm(p,i.used))),'km'));
+  box.append(s1,bar(i.r,lv),s2);
   if(i.kmOn){
     let when;
     if(i.left<=0)when=t('over_limit',nl(-i.left));
@@ -32,7 +33,6 @@ function detail(p,b){
     box.append(el('p',when));
   }
   if(p.months>0)box.append(el('p',i.tDays==null?t('t_nostart',p.months):i.tDays<=0?t('t_over',p.months):t('t_due',fdate(i.due,{day:'numeric',month:'long',year:'numeric'}),nl(i.tDays),p.months)));
-  if(log.length)box.append(paint(t('last_maint',ago(log[log.length-1].date),lineOf(log[log.length-1]))));
   box.append(buyBox(p));
   /* aanpassen */
   const det=el('details'),ed=el('div',null,'edit');det.append(el('summary',t('edit')),ed);
@@ -82,12 +82,33 @@ function detail(p,b){
   ed.append(del);
   box.append(det,el('h3',t('done_h')));
   if(!log.length)box.append(el('p',t('none_yet'),'sub'));
-  log.slice().reverse().forEach(h=>{
-    const d=el('div',null,'entry');
-    d.append(el('div',h.what||t('no_desc')),paint(`${fdate(h.date)}, ${who(h)}, ${t('at_km',nl(h.km))}${since(h)}${h.part!=null?t('part_km',nl(h.part)):''} (${ago(h.date)})`));
+  log.map((h,idx)=>({h,idx})).reverse().forEach(({h,idx})=>{
+    const d=el('div',null,'entry'),key=p.id+':'+idx;
+    if(S.editEntry===key){d.append(entryForm(p,b,h,idx));box.append(d);return}
+    d.append(el('div',h.what||t('no_desc')),paint(`${fdate(h.date)}, ${who(h)}${h.part!=null?t('part_km',nl(h.part)):''} (${ago(h.date)})`),odoLines(h,b));
+    const eb=el('button',t('e_edit'),'chip');eb.onclick=()=>{S.editEntry=key;render()};d.append(eb);
     box.append(d);
   });
   return box;
+}
+function entryForm(p,b,h,idx){
+  const f=el('div',null,'edit'),[w,wi]=field(t('what_done'),h.what||'','text'),[dl,di]=field(t('date_maint'),h.date.slice(0,10),'date'),[kl,ki]=field(t('e_km'),h.km);
+  wi.maxLength=200;wi.required=false;w.className='wide';di.max=isoDay();
+  const bl=el('label',t('e_by')),bs=el('select');[['zelf',t('by_self')],['specialist',t('by_pro')]].forEach(([v,x])=>{const o=el('option',x);o.value=v;bs.append(o)});bs.value=h.by==='zelf'?'zelf':'specialist';bl.append(bs);
+  const ok=el('button',t('save_changes'),'btn main'),no=el('button',t('cancel'),'btn'),del=el('button',t('del'),'btn');
+  const base={...p};
+  const write=patch=>{
+    const r=editLog(p,idx,patch);S.editEntry=null;
+    put(p.id,{...Object.fromEntries(Object.entries(p).filter(([k])=>k!=='id')),log:r.log,start:r.start});
+  };
+  ok.onclick=()=>{
+    if(!di.value||di.value>isoDay()){say(t('pick_date'));return}
+    const day=di.value===h.date.slice(0,10)?h.date:di.value+'T12:00:00';
+    write({what:wi.value.trim(),date:day,km:Math.max(0,Math.round(+ki.value||0)),by:bs.value});
+  };
+  no.onclick=()=>{S.editEntry=null;render()};
+  del.onclick=()=>{if(del.dataset.sure)write(null);else{del.dataset.sure=1;del.textContent=t('del_sure')}};
+  f.append(w,dl,kl,bl,ok,no,del);return f;
 }
 function partRow(p,b,chosen){
   const i=infoOf(p,b),lv=levelOf(i),it=el('button',null,'item'+(p===chosen?' sel':''));
@@ -102,14 +123,14 @@ function partRow(p,b,chosen){
   it.onclick=()=>{S.sel=p.id;document.activeElement?.blur();render();if(!wide.matches)scrollTo(0,0)};
   return it;
 }
-function logPanel(mine){
+function logPanel(mine,b){
   const all=mine.flatMap(p=>(p.log||[]).map(h=>({...h,name:p.name}))).sort((x,y)=>y.date.localeCompare(x.date));
   if(!all.length)return null;
   const box=el('details',null,'panel');box.open=S.logOpen;box.ontoggle=()=>S.logOpen=box.open;box.append(el('summary',t('maint_h')));
   const pick=el('div',null,'chips');
   [5,10,25,Infinity].forEach(n=>{const c=el('button',n===Infinity?t('all'):String(n),'chip'+(n===S.logShow?' on':''));c.onclick=()=>{S.logShow=n;render()};pick.append(c)});
   box.append(el('p',t('show_n'),'sub'),pick,el('p',t('n_of',nl(Math.min(S.logShow,all.length)),nl(all.length)),'sub'));
-  all.slice(0,S.logShow).forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${fdate(h.date)} (${ago(h.date)}), ${who(h)}, ${t('at_bike',nl(h.km))}${since(h)}${h.part!=null?t('part_km',nl(h.part)):''}`));box.append(d)});
+  all.slice(0,S.logShow).forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${fdate(h.date)} (${ago(h.date)}), ${who(h)}${h.part!=null?t('part_km',nl(h.part)):''}`),odoLines(h,b));box.append(d)});
   return box;
 }
 function ridesPanel(b){
@@ -161,7 +182,7 @@ function bikeView(v,b){
   const cols=el('div',null,wide.matches&&chosen?'cols':'');
   cols.append(list);if(chosen&&wide.matches)cols.append(detail(chosen,b));v.append(cols);
   const pb=priceBox(b);if(pb)v.append(pb);
-  const lp=logPanel(mine);if(lp)v.append(lp);
+  const lp=logPanel(mine,b);if(lp)v.append(lp);
   v.append(ridesPanel(b),addForm(b));
 }
 function render(){

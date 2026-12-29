@@ -53,6 +53,14 @@ async def main():
             await pg.locator('summary:text-is("Aanpassen")').click()
             await pg.get_by_label('Wat is er gedaan?').fill('Test');await pg.get_by_text('Onderhoud door mijzelf').click();await pg.wait_for_timeout(400)
             check('Test' in await pg.locator('.entry').first.inner_text(),f'{name}: onderhoud in logboek')
+            await pg.locator('.entry .chip:text-is("Wijzig")').first.click();await pg.wait_for_timeout(200)
+            await pg.screenshot(path=f'{out}/{tag}-{name}-edit.png',full_page=True)
+            await pg.locator('.entry input[type=text]').fill('Aangepast');await pg.locator('.entry select').select_option('specialist')
+            await pg.locator('.entry .btn.main').click();await pg.wait_for_timeout(400)
+            e=await pg.locator('.entry').first.inner_text()
+            check('Aangepast' in e and 'specialist' in e,f'{name}: onderhoud aangepast')
+            await pg.locator('.entry .chip:text-is("Wijzig")').first.click();await pg.locator('.entry .btn:text-is("Verwijderen")').click();await pg.locator('.entry .btn:text-is("Tik nogmaals om te verwijderen")').click();await pg.wait_for_timeout(400)
+            check('Aangepast' not in await pg.locator('#view').inner_text(),f'{name}: onderhoud verwijderd')
             await pg.screenshot(path=f'{out}/{tag}-{name}-4.png',full_page=True)
             # terug naar fietslijst
             if name=='phone':

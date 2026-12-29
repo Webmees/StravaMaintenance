@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const dir=__dirname+'/../src/js/';
 const code=['00-i18n.js','10-util.js','20-core.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n');
 const ctx={navigator:{language:'nl'},URL,Date,Math};vm.createContext(ctx);
-vm.runInContext(code+';this.api={info,levelOf,dueDate,byDue,cheaper,shopFields,addLog,priceUpdates,isDocUrl,gcol,t,setLang}',ctx);
+vm.runInContext(code+';this.api={totalKm,editLog,info,levelOf,dueDate,byDue,cheaper,shopFields,addLog,priceUpdates,isDocUrl,gcol,t,setLang}',ctx);
 const A=ctx.api,NOW=Date.UTC(2026,11,16,12);
 const b={id:'1',km:1000};
 let n=0;const ok=(name,fn)=>{fn();n++;console.log('ok',name)};
@@ -28,4 +28,12 @@ ok('prijscontrole',()=>{
 ok('shopFields: handmatig bij wijziging',()=>{const o=A.shopFields({bprice:5},{bprice:4,price:''},'2026-12-16');assert.ok(o.bman);assert.equal(o.bdate,'2026-12-16')});
 ok('teksten NL/EN',()=>{A.setLang('en');assert.equal(A.t('back'),'Back');A.setLang('nl');assert.equal(A.t('back'),'Terug')});
 ok('alle sleutels hebben twee talen',()=>{const m=fs.readFileSync(dir+'00-i18n.js','utf8');const d=vm.runInContext('D',ctx);for(const k in d){assert.equal(d[k].length,2,k);assert.ok(d[k][0]&&d[k][1],k)}});
+ok('onderhoud aanpassen',()=>{
+  const p={start:1000,log:[{date:'2026-10-01T12:00:00',km:500,part:null,by:'zelf',what:'a'},{date:'2026-12-01T12:00:00',km:1000,part:500,by:'zelf',what:'b'}]};
+  let r=A.editLog(p,1,{what:'nieuw',km:900,by:'specialist'});assert.equal(r.log[1].what,'nieuw');assert.equal(r.log[1].part,400);assert.equal(r.start,900);
+  r=A.editLog(p,0,{what:'x'});assert.equal(r.start,1000);assert.equal(r.log[0].what,'x');
+  r=A.editLog(p,0,{date:'2026-12-20T12:00:00'});assert.equal(r.log[1].what,'a');assert.equal(r.start,500);
+  r=A.editLog(p,1,null);assert.equal(r.log.length,1);assert.equal(r.start,500);
+  r=A.editLog({start:7,log:[p.log[0]]},0,null);assert.equal(r.log.length,0);assert.equal(r.start,7)});
+ok('totaal km',()=>{assert.equal(A.totalKm({log:[{part:500},{part:null},{part:300}]},120),920);assert.equal(A.totalKm({},50),50)});
 console.log(n,'tests geslaagd');
