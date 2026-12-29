@@ -49,11 +49,10 @@ function showPhoto(src,name){
   if(document.getElementById('lightbox'))return;
   const ov=el('div',null,'lightbox');ov.id='lightbox';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',name);
   const box=el('div',null,'lbbox'),im=el('img');im.src=src;im.alt=name;
-  const x=el('button','×','lbx');x.setAttribute('aria-label',t('close'));
   const prev=document.activeElement,close=()=>{ov.remove();document.removeEventListener('keydown',kd);prev&&prev.focus&&prev.focus()};
   const kd=e=>{if(e.key==='Escape')close()};
-  x.onclick=close;ov.onclick=e=>{if(e.target!==im)close()};document.addEventListener('keydown',kd);
-  box.append(im,x);ov.append(box);document.body.append(ov);x.focus();
+  ov.onclick=e=>{if(e.target!==im)close()};document.addEventListener('keydown',kd);
+  box.append(im);ov.append(box);ov.tabIndex=-1;document.body.append(ov);ov.focus();
 }
 /* meldingen voor onderhoud dat bijna of al nodig is; per fiets of voor de gekozen fiets */
 function alertButtons(bikes,showBike){
