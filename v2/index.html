@@ -13,8 +13,10 @@ header h1{margin:0;font-size:1.3rem;font-weight:500}
 .back{font-size:2rem;line-height:1;padding:0 10px 4px 0}
 main{max-width:1280px;margin:auto}
 #msg p,.note{padding:0 16px;color:var(--mute)}
-#alert{display:grid;gap:8px;padding:0 0 8px}
-#alert button{display:block;width:100%;text-align:left;background:var(--card);border-left:6px solid var(--c);padding:12px 16px;font-weight:500}
+#alert,.alerts{display:grid;gap:8px;padding:0 0 8px}
+#alert button,.alerts button{display:block;width:100%;text-align:left;background:var(--card);border-left:6px solid var(--c);padding:12px 16px;font-weight:500}
+.alerts{padding:0;gap:2px;align-content:start}
+.alerts button{background:var(--card2)}
 .bike{margin:0 0 18px;background:var(--card)}
 .hero{position:relative;padding:24px 16px 20px;background:linear-gradient(180deg,#444 0%,#1a1a1a 70%,#101010 100%);min-height:250px;overflow:hidden;display:flex;flex-direction:column}
 .hero>*{position:relative}
@@ -88,7 +90,7 @@ form.add{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:20px
   header{padding-left:20px;padding-right:20px;min-height:76px}
   main{padding:0 20px}
   #msg p,.note{padding:0}
-  #alert button{padding:12px 20px}
+  #alert button,.alerts button{padding:12px 20px}
   .bike{border-radius:6px;overflow:hidden}
   .hero{padding:28px 20px 24px}
   .hero h2{margin-bottom:30px}
@@ -108,7 +110,8 @@ form.add{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:20px
 }
 @media(min-width:1000px){
   .bikes{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-  .bikes .bike{margin:0}
+  .bikes{grid-template-rows:auto auto auto;margin-bottom:18px}
+  .bikes .bike{margin:0;display:grid;grid-template-rows:subgrid;grid-row:span 3}
   .hero h2{font-size:1.4rem}
 }
 
@@ -617,18 +620,20 @@ function showPhoto(src,name){
   x.onclick=close;ov.onclick=e=>{if(e.target!==im)close()};document.addEventListener('keydown',kd);
   box.append(im,x);ov.append(box);document.body.append(ov);x.focus();
 }
-function alerts(){
+/* meldingen voor onderhoud dat bijna of al nodig is; per fiets of voor de gekozen fiets */
+function alertButtons(bikes,showBike){
   const due=[];
-  S.bikes.filter(b=>!S.cur||b.id===S.cur).forEach(b=>S.parts.filter(p=>p.bike===b.id).forEach(p=>{const i=infoOf(p,b),l=levelOf(i);if(l!=='ok')due.push({p,b,l,i})}));
+  bikes.forEach(b=>S.parts.filter(p=>p.bike===b.id).forEach(p=>{const i=infoOf(p,b),l=levelOf(i);if(l!=='ok')due.push({p,b,l,i})}));
   due.sort((x,y)=>x.i.r-y.i.r);
-  $('alert').replaceChildren(...due.map(({p,b,l,i})=>{
-    const c=el('button',`⚠️ ${S.cur?'':b.name+', '}${p.name}: ${dueText(i,p)}`);
+  return due.map(({p,b,l,i})=>{
+    const c=el('button',`⚠️ ${showBike?b.name+', ':''}${p.name}: ${dueText(i,p)}`);
     c.style.setProperty('--c',`var(--${l})`);
     c.onclick=()=>{S.cur=b.id;S.sel=p.id;render();scrollTo(0,0)};return c;
-  }));
+  });
 }
-
-/* regels bij een onderhoudsmoment: fietsstand en km daarna (alleen als het moment op deze fiets was) */
+/* meldingen staan alleen op het hoofdscherm, boven de fiets zelf; de balk bovenaan blijft leeg */
+const alerts=()=>$('alert').replaceChildren();
+/* regels bij een onderhoudsmoment: kilometerstand en km daarna (alleen als het moment op deze fiets was) */
 function odoLines(h,b){
   const box=el('div',null,'odo'),row=(l,v,c)=>{const r=el('div',null,'stat');r.append(el('span',l),el('span',v,c));return r};
   box.append(row(t('m_odo'),t('km_n',nl(h.km)),'km'));
@@ -728,6 +733,8 @@ function overview(v){
     }
     const go=el('button',null,'go');go.append(el('span',t('see_bike')),el('span','→'));
     go.onclick=()=>{S.cur=b.id;S.sel=null;render();scrollTo(0,0)};
+    const al=alertButtons([b],false);
+    const box=el('div',null,'alerts');box.append(...al);card.append(box);
     card.append(hero,go);grid.append(card);
   });
   v.append(grid);

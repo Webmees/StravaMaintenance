@@ -55,18 +55,20 @@ function showPhoto(src,name){
   x.onclick=close;ov.onclick=e=>{if(e.target!==im)close()};document.addEventListener('keydown',kd);
   box.append(im,x);ov.append(box);document.body.append(ov);x.focus();
 }
-function alerts(){
+/* meldingen voor onderhoud dat bijna of al nodig is; per fiets of voor de gekozen fiets */
+function alertButtons(bikes,showBike){
   const due=[];
-  S.bikes.filter(b=>!S.cur||b.id===S.cur).forEach(b=>S.parts.filter(p=>p.bike===b.id).forEach(p=>{const i=infoOf(p,b),l=levelOf(i);if(l!=='ok')due.push({p,b,l,i})}));
+  bikes.forEach(b=>S.parts.filter(p=>p.bike===b.id).forEach(p=>{const i=infoOf(p,b),l=levelOf(i);if(l!=='ok')due.push({p,b,l,i})}));
   due.sort((x,y)=>x.i.r-y.i.r);
-  $('alert').replaceChildren(...due.map(({p,b,l,i})=>{
-    const c=el('button',`⚠️ ${S.cur?'':b.name+', '}${p.name}: ${dueText(i,p)}`);
+  return due.map(({p,b,l,i})=>{
+    const c=el('button',`⚠️ ${showBike?b.name+', ':''}${p.name}: ${dueText(i,p)}`);
     c.style.setProperty('--c',`var(--${l})`);
     c.onclick=()=>{S.cur=b.id;S.sel=p.id;render();scrollTo(0,0)};return c;
-  }));
+  });
 }
-
-/* regels bij een onderhoudsmoment: fietsstand en km daarna (alleen als het moment op deze fiets was) */
+/* meldingen staan alleen op het hoofdscherm, boven de fiets zelf; de balk bovenaan blijft leeg */
+const alerts=()=>$('alert').replaceChildren();
+/* regels bij een onderhoudsmoment: kilometerstand en km daarna (alleen als het moment op deze fiets was) */
 function odoLines(h,b){
   const box=el('div',null,'odo'),row=(l,v,c)=>{const r=el('div',null,'stat');r.append(el('span',l),el('span',v,c));return r};
   box.append(row(t('m_odo'),t('km_n',nl(h.km)),'km'));

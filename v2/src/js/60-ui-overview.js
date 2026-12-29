@@ -90,6 +90,8 @@ function overview(v){
     }
     const go=el('button',null,'go');go.append(el('span',t('see_bike')),el('span','→'));
     go.onclick=()=>{S.cur=b.id;S.sel=null;render();scrollTo(0,0)};
+    const al=alertButtons([b],false);
+    const box=el('div',null,'alerts');box.append(...al);card.append(box);
     card.append(hero,go);grid.append(card);
   });
   v.append(grid);
