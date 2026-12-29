@@ -147,18 +147,19 @@ const D={
   add_std:['Voeg standaardonderdelen toe','Add standard parts'],
   p_chain:['Ketting','Chain'],p_cassette:['Cassette','Cassette'],p_front:['Voorband','Front tire'],p_rear:['Achterband','Rear tire'],p_pads:['Remblokken','Brake pads'],p_fluid:['Remvloeistof','Brake fluid'],
   km_over:['{0} km over tijd','{0} km overdue'],days_over:['{0} dagen over tijd','{0} days overdue'],
-  due_days:['onderhoud over {0} dagen','service due in {0} days'],due_km:['onderhoud over {0} km','service due in {0} km'],
+  due_days:['{1} over {0} dagen','{1} due in {0} days'],due_km:['{1} over {0} km','{1} due in {0} km'],
   /* onderhoudslogboek */
   maint_h:['Onderhoud','Maintenance'],show_n:['Aantal tonen','Number to show'],n_of:['{0} van {1} onderhoudsmomenten','{0} of {1} maintenance records'],
   done_h:['Uitgevoerd onderhoud','Maintenance done'],none_yet:['Nog geen onderhoud genoteerd.','No maintenance recorded yet.'],no_desc:['Geen omschrijving','No description'],
   today:['vandaag','today'],ago1:['1 dag geleden','1 day ago'],agoN:['{0} dagen geleden','{0} days ago'],
   total_with:['Totaal gereden met dit onderdeel:','Total ridden with this part:'],
-  m_odo:['Fietsstand bij onderhoud:','Bike odometer at service:'],m_after:['Daarna gereden:','Ridden since:'],
+  m_odo:['Kilometerstand bij onderhoud:','Odometer at service:'],m_after:['Daarna gereden:','Ridden since:'],
   since_buy:['Sinds aankoop:','Since purchase:'],
-  e_edit:['Wijzig','Change'],e_by:['Door','By'],e_km:['Fietsstand (km)','Bike odometer (km)'],cancel:['Annuleren','Cancel'],
+  m_word:['onderhoud','service'],mtype:['Soort onderhoud, bijv. opladen (leeg = onderhoud)','Kind of service, e.g. charging (empty = service)'],
+  e_edit:['Wijzig','Change'],e_by:['Door','By'],e_km:['Kilometerstand (km)','Odometer (km)'],cancel:['Annuleren','Cancel'],
   since:[', sindsdien {0} gereden',', {0} ridden since'],
   by_self:['door mijzelf','by myself'],by_pro:['door specialist','by a specialist'],
-  at_bike:['bij fietsstand {0} km','at bike odometer {0} km'],at_km:['bij {0} km','at {0} km'],part_km:[', onderdeel {0} km',', part {0} km'],
+  at_bike:['bij kilometerstand {0} km','at odometer {0} km'],at_km:['bij {0} km','at {0} km'],part_km:[', sinds vorig onderhoud {0} km',', {0} km since previous service'],
   /* ritten */
   rides_h:['Ritten met deze fiets','Rides on this bike'],rides_load:['Ritten ophalen…','Loading rides…'],
   rides_year:['Jaar','Year'],rides_show:['Aantal ritten tonen','Number of rides to show'],rides_sum:['{0} ritten, samen {1} km','{0} rides, {1} km in total'],
@@ -337,8 +338,12 @@ function editLog(p,idx,patch){
   return{log,start};
 }
 
-/* totaal gereden met het onderdeel: km sinds het laatste onderhoud plus de km tussen eerdere onderhoudsmomenten */
-const totalKm=(p,used)=>used+(p.log||[]).reduce((s,h)=>s+(h.part>0?h.part:0),0);
+/* totaal gereden met het onderdeel: fietsstand nu min de vroegste bekende beginstand.
+   Beginstand = de huidige start of (km - onderdeel-km) van een onderhoudsmoment, de laagste telt. */
+function totalKm(p,bikeKm){
+  const origins=[p.start,...(p.log||[]).filter(h=>h.part!=null).map(h=>h.km-h.part)].filter(Number.isFinite);
+  return Math.max(0,bikeKm-Math.min(...origins));
+}
 
 /* Toestand en kleine hulpjes voor het scherm */
 const DEFAULT_HIDDEN=['17547752'];
@@ -588,9 +593,10 @@ const since=h=>{const bk=S.bikes.find(x=>x.id===S.cur);if(!bk||(h.bike&&h.bike!=
 function paint(s){const p=el('p');s.split(/\u0001(.*?)\u0002/).forEach((x,i)=>p.append(i%2?el('span',x,'km'):x));return p}
 const who=h=>t(h.by==='zelf'?'by_self':'by_pro');
 const lineOf=h=>`${h.what?h.what+', ':''}${fdate(h.date)} ${who(h)}, ${t('at_bike',nl(h.km))}${since(h)}`;
-function dueText(i){
+function dueText(i,p){
+  const w=(p&&p.mtype)||t('m_word');
   if(i.over)return i.kmOn&&i.left<=0?t('km_over',nl(-i.left)):t('days_over',nl(-i.tDays));
-  return i.limit==='tijd'?t('due_days',nl(i.tDays)):t('due_km',nl(i.left));
+  return i.limit==='tijd'?t('due_days',nl(i.tDays),w):t('due_km',nl(i.left),w);
 }
 function field(label,value,type){const l=el('label',label),i=el('input');i.type=type||'number';i.value=value;i.required=true;if(!type){i.min=0;i.inputMode='decimal'}l.append(i);return[l,i]}
 function basisPick(km,mo,zl,ml){
@@ -616,7 +622,7 @@ function alerts(){
   S.bikes.filter(b=>!S.cur||b.id===S.cur).forEach(b=>S.parts.filter(p=>p.bike===b.id).forEach(p=>{const i=infoOf(p,b),l=levelOf(i);if(l!=='ok')due.push({p,b,l,i})}));
   due.sort((x,y)=>x.i.r-y.i.r);
   $('alert').replaceChildren(...due.map(({p,b,l,i})=>{
-    const c=el('button',`⚠️ ${S.cur?'':b.name+', '}${p.name}: ${dueText(i)}`);
+    const c=el('button',`⚠️ ${S.cur?'':b.name+', '}${p.name}: ${dueText(i,p)}`);
     c.style.setProperty('--c',`var(--${l})`);
     c.onclick=()=>{S.cur=b.id;S.sel=p.id;render();scrollTo(0,0)};return c;
   }));
@@ -731,7 +737,7 @@ function overview(v){
 }
 
 /* Fietsscherm en onderdeelscherm */
-const SHOPF=['pdate','bdate','gear','spec','sku','price','shop','bprice','bshop','bman','bauto'];
+const SHOPF=['mtype','pdate','bdate','gear','spec','sku','price','shop','bprice','bshop','bman','bauto'];
 function buyBox(p){
   const q=[p.gear||p.name,p.spec,p.sku].filter(Boolean).join(' '),bx=el('div',null,'buy');
   bx.append(el('h4',t('buy')));
@@ -754,7 +760,7 @@ function detail(p,b){
   const box=el('section',null,'panel');
   box.append(el('h3',p.name));
   const s1=el('div',null,'stat');s1.append(el('span',t(log.length?'ridden_with':'since_buy')),el('span',i.kmOn?t('of_km',nl(i.used),nl(p.interval)):t('km_n',nl(i.used))));
-  const s2=el('div',null,'stat');s2.append(el('span',t('total_with')),el('span',t('km_n',nl(totalKm(p,i.used))),'km'));
+  const s2=el('div',null,'stat');s2.append(el('span',t('total_with')),el('span',t('km_n',nl(totalKm(p,b.km))),'km'));
   box.append(s1,bar(i.r,lv),s2);
   if(i.kmOn){
     let when;
@@ -772,7 +778,7 @@ function detail(p,b){
   m.className='wide';nf.className='wide';ni.maxLength=60;
   const[bl,bs]=basisPick(p.interval||0,p.months||0,z,m);
   const opt=(k,type,cls)=>{const[l,inp]=field(t(k),p[k]??'',type||'text');inp.required=false;inp.maxLength=200;if(type==='number')inp.step='0.01';if(cls)l.className=cls;return[l,inp]};
-  const[gf,gi]=opt('gear',0,'wide'),[sf,si]=opt('spec'),[kf,ki]=opt('sku'),[pf,pi]=opt('price','number'),[hf,hi]=opt('shop',0,'wide'),[bpf,bpi]=opt('bprice','number'),[bsf,bsi]=opt('bshop',0,'wide');
+  const[gf,gi]=opt('gear',0,'wide'),[sf,si]=opt('spec'),[kf,ki]=opt('sku'),[pf,pi]=opt('price','number'),[hf,hi]=opt('shop',0,'wide'),[bpf,bpi]=opt('bprice','number'),[bsf,bsi]=opt('bshop',0,'wide'),[mf,mi2]=opt('mtype',0,'wide');
   const ok=el('button',t('save_changes'),'btn'),self=el('button',t('do_self'),'btn main'),pro=el('button',t('do_pro'),'btn main'),del=el('button',t('del'),'btn');
   const[w,wi]=field(t('what_done'),'','text');wi.maxLength=200;wi.placeholder=t('ph_done');w.className='wide';
   const today=isoDay(),[dl2,di]=field(t('date_maint'),today,'date');di.max=today;dl2.className='wide';
@@ -787,7 +793,7 @@ function detail(p,b){
     const km=bs.value==='mo'?0:+zi.value,mo=bs.value==='km'?0:+mi.value;
     if(!(km>=0&&mo>=0&&(km>0||mo>0))){say(t('need_int'));return}
     const nm=ni.value.trim();if(!nm){say(t('part_name'));return}
-    const extra=shopFields(p,{gear:gi.value.trim(),spec:si.value.trim(),sku:ki.value.trim(),shop:hi.value.trim(),bshop:bsi.value.trim(),price:pi.value===''?'':Math.max(0,+pi.value),bprice:bpi.value===''?'':Math.max(0,+bpi.value)},isoDay());
+    const extra=shopFields(p,{gear:gi.value.trim(),spec:si.value.trim(),sku:ki.value.trim(),shop:hi.value.trim(),bshop:bsi.value.trim(),price:pi.value===''?'':Math.max(0,+pi.value),bprice:bpi.value===''?'':Math.max(0,+bpi.value),mtype:mi2.value.trim()},isoDay());
     SHOPF.forEach(k=>delete base[k]);
     put(p.id,{...base,...extra,name:nm,start:b.km-+ai.value,interval:km,months:mo,...(!base.sinceDate&&mo>0?{sinceDate:today}:{})});
   };
@@ -796,7 +802,7 @@ function detail(p,b){
     if(del.dataset.sure){const cal=p.cal;S.sel=null;save(async()=>{if(cal&&S.calCfg.on){try{await gcal('delete_event',{eventId:cal.id,notificationLevel:'NONE'})}catch(e){}}await S.col.doc(p.id).delete()})}
     else{del.dataset.sure=1;del.textContent=t('del_sure')}
   };
-  ed.append(nf,a,bl,z,m,gf,sf,kf,pf,hf,bpf,bsf,ok,w,dl2,self,pro);
+  ed.append(nf,mf,a,bl,z,m,gf,sf,kf,pf,hf,bpf,bsf,ok,w,dl2,self,pro);
   const others=S.bikes.filter(x=>x.id!==b.id);
   if(others.length){
     ed.append(el('p',t('move_h'),'sub wide'));
@@ -848,7 +854,7 @@ function partRow(p,b,chosen){
   const c=el('span'),l1=el('span',null,'line'),l2=el('span',null,'line');
   const nm=el('span',p.name);if(p.gear)nm.append(el('span',' - ','gd'),el('span',p.gear,'gm'));
   l1.append(nm,el('span',i.over?t('overdue'):i.days!=null?t('days_n',nl(i.days)):i.kmOn?t('km_n',nl(i.left)):t('no_date')));
-  const bits=i.over?[dueText(i)]:[i.kmOn?t('left_km',nl(i.left)):null,i.tDays!=null?t('days_n',nl(i.tDays)):null].filter(Boolean);
+  const bits=i.over?[dueText(i,p)]:[i.kmOn?t('left_km',nl(i.left)):null,i.tDays!=null?t('days_n',nl(i.tDays)):null].filter(Boolean);
   l2.append(el('span',bits.length?bits.join(t('or_w')):t('no_start'),'sub'));
   c.append(l1,l2,bar(i.r,lv));
   it.append(c,el('span','›','chev'));

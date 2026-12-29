@@ -31,9 +31,10 @@ const since=h=>{const bk=S.bikes.find(x=>x.id===S.cur);if(!bk||(h.bike&&h.bike!=
 function paint(s){const p=el('p');s.split(/\u0001(.*?)\u0002/).forEach((x,i)=>p.append(i%2?el('span',x,'km'):x));return p}
 const who=h=>t(h.by==='zelf'?'by_self':'by_pro');
 const lineOf=h=>`${h.what?h.what+', ':''}${fdate(h.date)} ${who(h)}, ${t('at_bike',nl(h.km))}${since(h)}`;
-function dueText(i){
+function dueText(i,p){
+  const w=(p&&p.mtype)||t('m_word');
   if(i.over)return i.kmOn&&i.left<=0?t('km_over',nl(-i.left)):t('days_over',nl(-i.tDays));
-  return i.limit==='tijd'?t('due_days',nl(i.tDays)):t('due_km',nl(i.left));
+  return i.limit==='tijd'?t('due_days',nl(i.tDays),w):t('due_km',nl(i.left),w);
 }
 function field(label,value,type){const l=el('label',label),i=el('input');i.type=type||'number';i.value=value;i.required=true;if(!type){i.min=0;i.inputMode='decimal'}l.append(i);return[l,i]}
 function basisPick(km,mo,zl,ml){
@@ -59,7 +60,7 @@ function alerts(){
   S.bikes.filter(b=>!S.cur||b.id===S.cur).forEach(b=>S.parts.filter(p=>p.bike===b.id).forEach(p=>{const i=infoOf(p,b),l=levelOf(i);if(l!=='ok')due.push({p,b,l,i})}));
   due.sort((x,y)=>x.i.r-y.i.r);
   $('alert').replaceChildren(...due.map(({p,b,l,i})=>{
-    const c=el('button',`⚠️ ${S.cur?'':b.name+', '}${p.name}: ${dueText(i)}`);
+    const c=el('button',`⚠️ ${S.cur?'':b.name+', '}${p.name}: ${dueText(i,p)}`);
     c.style.setProperty('--c',`var(--${l})`);
     c.onclick=()=>{S.cur=b.id;S.sel=p.id;render();scrollTo(0,0)};return c;
   }));

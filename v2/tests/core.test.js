@@ -35,5 +35,8 @@ ok('onderhoud aanpassen',()=>{
   r=A.editLog(p,0,{date:'2026-12-20T12:00:00'});assert.equal(r.log[1].what,'a');assert.equal(r.start,500);
   r=A.editLog(p,1,null);assert.equal(r.log.length,1);assert.equal(r.start,500);
   r=A.editLog({start:7,log:[p.log[0]]},0,null);assert.equal(r.log.length,0);assert.equal(r.start,7)});
-ok('totaal km',()=>{assert.equal(A.totalKm({log:[{part:500},{part:null},{part:300}]},120),920);assert.equal(A.totalKm({},50),50)});
+ok('totaal km',()=>{
+  assert.equal(A.totalKm({start:17,log:[{km:4180,part:null},{km:4277,part:4277},{km:4342,part:4342}]},4466),4466);
+  assert.equal(A.totalKm({start:1000,log:[{km:1000,part:500}]},1200),700);
+  assert.equal(A.totalKm({start:50,log:[]},120),70)});
 console.log(n,'tests geslaagd');

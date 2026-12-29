@@ -1,5 +1,5 @@
 /* Fietsscherm en onderdeelscherm */
-const SHOPF=['pdate','bdate','gear','spec','sku','price','shop','bprice','bshop','bman','bauto'];
+const SHOPF=['mtype','pdate','bdate','gear','spec','sku','price','shop','bprice','bshop','bman','bauto'];
 function buyBox(p){
   const q=[p.gear||p.name,p.spec,p.sku].filter(Boolean).join(' '),bx=el('div',null,'buy');
   bx.append(el('h4',t('buy')));
@@ -22,7 +22,7 @@ function detail(p,b){
   const box=el('section',null,'panel');
   box.append(el('h3',p.name));
   const s1=el('div',null,'stat');s1.append(el('span',t(log.length?'ridden_with':'since_buy')),el('span',i.kmOn?t('of_km',nl(i.used),nl(p.interval)):t('km_n',nl(i.used))));
-  const s2=el('div',null,'stat');s2.append(el('span',t('total_with')),el('span',t('km_n',nl(totalKm(p,i.used))),'km'));
+  const s2=el('div',null,'stat');s2.append(el('span',t('total_with')),el('span',t('km_n',nl(totalKm(p,b.km))),'km'));
   box.append(s1,bar(i.r,lv),s2);
   if(i.kmOn){
     let when;
@@ -40,7 +40,7 @@ function detail(p,b){
   m.className='wide';nf.className='wide';ni.maxLength=60;
   const[bl,bs]=basisPick(p.interval||0,p.months||0,z,m);
   const opt=(k,type,cls)=>{const[l,inp]=field(t(k),p[k]??'',type||'text');inp.required=false;inp.maxLength=200;if(type==='number')inp.step='0.01';if(cls)l.className=cls;return[l,inp]};
-  const[gf,gi]=opt('gear',0,'wide'),[sf,si]=opt('spec'),[kf,ki]=opt('sku'),[pf,pi]=opt('price','number'),[hf,hi]=opt('shop',0,'wide'),[bpf,bpi]=opt('bprice','number'),[bsf,bsi]=opt('bshop',0,'wide');
+  const[gf,gi]=opt('gear',0,'wide'),[sf,si]=opt('spec'),[kf,ki]=opt('sku'),[pf,pi]=opt('price','number'),[hf,hi]=opt('shop',0,'wide'),[bpf,bpi]=opt('bprice','number'),[bsf,bsi]=opt('bshop',0,'wide'),[mf,mi2]=opt('mtype',0,'wide');
   const ok=el('button',t('save_changes'),'btn'),self=el('button',t('do_self'),'btn main'),pro=el('button',t('do_pro'),'btn main'),del=el('button',t('del'),'btn');
   const[w,wi]=field(t('what_done'),'','text');wi.maxLength=200;wi.placeholder=t('ph_done');w.className='wide';
   const today=isoDay(),[dl2,di]=field(t('date_maint'),today,'date');di.max=today;dl2.className='wide';
@@ -55,7 +55,7 @@ function detail(p,b){
     const km=bs.value==='mo'?0:+zi.value,mo=bs.value==='km'?0:+mi.value;
     if(!(km>=0&&mo>=0&&(km>0||mo>0))){say(t('need_int'));return}
     const nm=ni.value.trim();if(!nm){say(t('part_name'));return}
-    const extra=shopFields(p,{gear:gi.value.trim(),spec:si.value.trim(),sku:ki.value.trim(),shop:hi.value.trim(),bshop:bsi.value.trim(),price:pi.value===''?'':Math.max(0,+pi.value),bprice:bpi.value===''?'':Math.max(0,+bpi.value)},isoDay());
+    const extra=shopFields(p,{gear:gi.value.trim(),spec:si.value.trim(),sku:ki.value.trim(),shop:hi.value.trim(),bshop:bsi.value.trim(),price:pi.value===''?'':Math.max(0,+pi.value),bprice:bpi.value===''?'':Math.max(0,+bpi.value),mtype:mi2.value.trim()},isoDay());
     SHOPF.forEach(k=>delete base[k]);
     put(p.id,{...base,...extra,name:nm,start:b.km-+ai.value,interval:km,months:mo,...(!base.sinceDate&&mo>0?{sinceDate:today}:{})});
   };
@@ -64,7 +64,7 @@ function detail(p,b){
     if(del.dataset.sure){const cal=p.cal;S.sel=null;save(async()=>{if(cal&&S.calCfg.on){try{await gcal('delete_event',{eventId:cal.id,notificationLevel:'NONE'})}catch(e){}}await S.col.doc(p.id).delete()})}
     else{del.dataset.sure=1;del.textContent=t('del_sure')}
   };
-  ed.append(nf,a,bl,z,m,gf,sf,kf,pf,hf,bpf,bsf,ok,w,dl2,self,pro);
+  ed.append(nf,mf,a,bl,z,m,gf,sf,kf,pf,hf,bpf,bsf,ok,w,dl2,self,pro);
   const others=S.bikes.filter(x=>x.id!==b.id);
   if(others.length){
     ed.append(el('p',t('move_h'),'sub wide'));
@@ -116,7 +116,7 @@ function partRow(p,b,chosen){
   const c=el('span'),l1=el('span',null,'line'),l2=el('span',null,'line');
   const nm=el('span',p.name);if(p.gear)nm.append(el('span',' - ','gd'),el('span',p.gear,'gm'));
   l1.append(nm,el('span',i.over?t('overdue'):i.days!=null?t('days_n',nl(i.days)):i.kmOn?t('km_n',nl(i.left)):t('no_date')));
-  const bits=i.over?[dueText(i)]:[i.kmOn?t('left_km',nl(i.left)):null,i.tDays!=null?t('days_n',nl(i.tDays)):null].filter(Boolean);
+  const bits=i.over?[dueText(i,p)]:[i.kmOn?t('left_km',nl(i.left)):null,i.tDays!=null?t('days_n',nl(i.tDays)):null].filter(Boolean);
   l2.append(el('span',bits.length?bits.join(t('or_w')):t('no_start'),'sub'));
   c.append(l1,l2,bar(i.r,lv));
   it.append(c,el('span','›','chev'));

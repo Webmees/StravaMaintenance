@@ -83,5 +83,9 @@ function editLog(p,idx,patch){
   return{log,start};
 }
 
-/* totaal gereden met het onderdeel: km sinds het laatste onderhoud plus de km tussen eerdere onderhoudsmomenten */
-const totalKm=(p,used)=>used+(p.log||[]).reduce((s,h)=>s+(h.part>0?h.part:0),0);
+/* totaal gereden met het onderdeel: fietsstand nu min de vroegste bekende beginstand.
+   Beginstand = de huidige start of (km - onderdeel-km) van een onderhoudsmoment, de laagste telt. */
+function totalKm(p,bikeKm){
+  const origins=[p.start,...(p.log||[]).filter(h=>h.part!=null).map(h=>h.km-h.part)].filter(Number.isFinite);
+  return Math.max(0,bikeKm-Math.min(...origins));
+}
