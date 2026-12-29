@@ -823,7 +823,7 @@ function detail(p,b){
   log.map((h,idx)=>({h,idx})).reverse().forEach(({h,idx})=>{
     const d=el('div',null,'entry'),key=p.id+':'+idx;
     if(S.editEntry===key){d.append(entryForm(p,b,h,idx));box.append(d);return}
-    d.append(el('div',h.what||t('no_desc')),paint(`${fdate(h.date)}, ${who(h)}${h.part!=null?t('part_km',nl(h.part)):''} (${ago(h.date)})`),odoLines(h,b));
+    d.append(el('div',h.what||t('no_desc')),paint(`${fdate(h.date)}, ${who(h)}, ${ago(h.date)}`),odoLines(h,b));
     const eb=el('button',t('e_edit'),'chip');eb.onclick=()=>{S.editEntry=key;render()};d.append(eb);
     box.append(d);
   });
@@ -868,7 +868,7 @@ function logPanel(mine,b){
   const pick=el('div',null,'chips');
   [5,10,25,Infinity].forEach(n=>{const c=el('button',n===Infinity?t('all'):String(n),'chip'+(n===S.logShow?' on':''));c.onclick=()=>{S.logShow=n;render()};pick.append(c)});
   box.append(el('p',t('show_n'),'sub'),pick,el('p',t('n_of',nl(Math.min(S.logShow,all.length)),nl(all.length)),'sub'));
-  all.slice(0,S.logShow).forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${fdate(h.date)} (${ago(h.date)}), ${who(h)}${h.part!=null?t('part_km',nl(h.part)):''}`),odoLines(h,b));box.append(d)});
+  all.slice(0,S.logShow).forEach(h=>{const d=el('div',null,'entry');d.append(el('div',h.name+(h.what?': '+h.what:'')),paint(`${fdate(h.date)}, ${who(h)}, ${ago(h.date)}`),odoLines(h,b));box.append(d)});
   return box;
 }
 function ridesPanel(b){
