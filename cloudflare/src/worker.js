@@ -1,5 +1,7 @@
 /* Fietsonderhoud op Cloudflare: Strava-login, Strava-gegevens en opslag in D1.
    Secrets: STRAVA_CLIENT_ID en STRAVA_CLIENT_SECRET. Optioneel: STRAVA_ATHLETE_ID (enige toegestane gebruiker). */
+import { info, dueDate } from './core.gen.js';
+
 const COOKIE = 'fo_sessie';
 const SESSION_S = 60 * 60 * 24 * 30;
 const FRESH_MS = 30 * 60 * 1000;          // ritten opnieuw ophalen na 30 minuten
@@ -110,6 +112,51 @@ async function search(env, args) {
   };
 }
 
+/* ---- agenda-abonnement (.ics) ---- */
+const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const ymd = d => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }).replace(/-/g, '');
+const nl = n => Math.round(n).toLocaleString('nl-NL');
+/* regels van meer dan 75 bytes moeten worden afgebroken */
+function fold(line) {
+  const enc = new TextEncoder();
+  let out = '', len = 0;
+  for (const c of line) {
+    const n = enc.encode(c).length;
+    if (len + n > 74) { out += '\r\n '; len = 1; }
+    out += c; len += n;
+  }
+  return out;
+}
+async function feed(env) {
+  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities') AND at < ?").bind(Date.now() - MAX_MS).run();
+  const bikes = await gear(env), rides = await activities(env);
+  const { results } = await env.DB.prepare('SELECT id, data FROM docs').all();
+  const docs = results.map(r => ({ id: r.id, ...JSON.parse(r.data) }));
+  const hidden = docs.find(d => d.id === '_prefs')?.hidden ?? ['17547752'];
+  const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 19);
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fietsonderhoud//NL', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Fietsonderhoud', 'REFRESH-INTERVAL;VALUE=DURATION:PT12H'];
+  for (const g of bikes) {
+    const id = g.gear_id.id;
+    if (g.retired || hidden.includes(id)) continue;
+    const b = { id, name: g.name, km: g.total_distance / 1000 };
+    const rate = rides.filter(a => a[4] === id && a[2] >= since).reduce((m, a) => m + a[3], 0) / 1000 / (90 / 7);
+    for (const p of docs.filter(d => !d.id.startsWith('_') && d.bike === id)) {
+      const i = info(p, b, rate), due = dueDate(i);
+      if (!due) continue;
+      const why = [
+        i.kmOn ? `Km-interval: ${nl(p.interval)} km (nog ${nl(Math.max(0, i.left))} km)` : '',
+        i.due ? `Tijdsinterval: ${p.months} maanden (uiterlijk ${i.due.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })})` : '',
+        'Geschatte datum op basis van je ritten van de laatste 90 dagen.',
+      ].filter(Boolean);
+      L.push('BEGIN:VEVENT', `UID:${p.id}@fietsonderhoud`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${ymd(due)}`, `DTEND;VALUE=DATE:${ymd(new Date(+due + 864e5))}`,
+        `SUMMARY:${esc(`Onderhoud ${b.name}: ${p.name}`)}`, `DESCRIPTION:${esc(why.join('\n'))}`, 'TRANSP:TRANSPARENT', 'END:VEVENT');
+    }
+  }
+  L.push('END:VCALENDAR');
+  return new Response(L.map(fold).join('\r\n') + '\r\n', { headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 /* ---- routes ---- */
 async function auth(req, env, url) {
   if (url.pathname === '/auth/login') {
@@ -146,6 +193,14 @@ async function apiRoute(req, env, url) {
   const [, , what, key] = url.pathname.split('/');
 
   if (what === 'me') return json({ id });
+  if (what === 'feed') {                     // GET geeft de geheime link, POST maakt een nieuwe
+    let secret = await kvGet(env, 'feed');
+    if (!secret || req.method === 'POST') {
+      secret = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+      await kvPut(env, 'feed', secret);
+    }
+    return json({ url: `${url.origin}/cal/${secret}.ics` });
+  }
   if (what === 'strava' && req.method === 'POST') {
     await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities') AND at < ?").bind(Date.now() - MAX_MS).run();
     if (key === 'get_gear') return json({ gear: await gear(env) });
@@ -204,6 +259,10 @@ export default {
       return new Response('Vul STRAVA_CLIENT_ID en STRAVA_CLIENT_SECRET in bij Settings > Variables and Secrets.', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     try {
       await init(env.DB);
+      if (url.pathname.startsWith('/cal/')) {
+        const secret = await kvGet(env, 'feed');
+        return secret && url.pathname === `/cal/${secret}.ics` ? await feed(env) : new Response('Niet gevonden', { status: 404 });
+      }
       return url.pathname.startsWith('/auth/') ? await auth(req, env, url) : await apiRoute(req, env, url);
     } catch (e) {
       if (!e.status) console.error(e);

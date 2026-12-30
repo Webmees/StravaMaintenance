@@ -12,7 +12,7 @@ Zelfde app als `v2/`, maar met een eigen Strava-login en opslag in Cloudflare D1
 Gegevens uit de Claude-app overzetten: `/import.html` (na inloggen).
 
 ## Verschillen met de Claude-versie
-- Geen automatische Google Agenda en geen prijscontrole; het agendabestand (.ics) werkt wel.
+- Geen prijscontrole. Google Agenda werkt via een abonnement: knop "Kopieer agenda-link", daarna in Google Agenda (computer) bij Andere agenda's > Via URL. Google ververst dit met uren vertraging.
 - Ritten worden 30 minuten bewaard en na uiterlijk 7 dagen verwijderd.
 
 ## Ontwikkelen
