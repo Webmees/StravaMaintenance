@@ -2,6 +2,8 @@
 function calBox(){
   const box=el('div',null,'cal');
   if(S.dl){const f=el('button',t('cal_dl'),'btn');f.onclick=()=>exportIcs(f);box.append(f)}
+  /* geen agenda-link op telefoon of tablet: die stel je op de computer in (iPad meldt zich als Mac) */
+  const mobiel=/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   const c=el('button','Kopieer agenda-link','btn main');
   c.onclick=async()=>{
     c.disabled=true;
@@ -13,7 +15,7 @@ function calBox(){
     }catch(e){c.textContent='Niet gelukt, probeer opnieuw'}
     c.disabled=false;
   };
-  box.prepend(c,el('p','Agenda-abonnement: plak de link in Google Agenda bij Andere agenda\'s, Via URL. Deel de link met niemand.'));
+  if(!mobiel)box.prepend(c,el('p','Agenda-abonnement: plak de link in Google Agenda bij Andere agenda\'s, Via URL. Deel de link met niemand.'));
   const st=el('p','Prijzen worden elke maandag gecontroleerd op je opgeslagen winkelpagina\'s.');
   const show=r=>{
     if(!r||!r.at)return;
