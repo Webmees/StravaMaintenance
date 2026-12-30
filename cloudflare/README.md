@@ -28,7 +28,7 @@ Strava-API-app (één callback-domein), dezelfde `STRAVA_CLIENT_ID` en `STRAVA_C
 - Bron: `dashboard/source.html` (de pagina uit Claude) plus `dashboard/shim.js` (vervangt de Claude-omgeving) en
   `dashboard/datasets/*.json`. Bouwen: `python3 dashboard/build.py`, de uitkomst staat in `public/dashboard/`.
 - VO2max en notities staan in de eigen D1-database (tabel `dash_docs`), alleen zichtbaar na inloggen.
-- Vermogensrecords (beste 1, 5, 20 en 60 minuten per jaar, weg en gravel) rekent de Worker zelf uit de vermogensdata
+- Vermogensrecords (beste 1, 5, 20 en 60 minuten per jaar, per fiets: Filante en Rave) rekent de Worker zelf uit de vermogensdata
   per rit (tabel `dash_power`). Per rit is dat één Strava-verzoek. De eerste keer kan dat langer duren of stoppen bij
   de Strava-limiet (ca. 100 verzoeken per 15 minuten); de volgende keer gaat het verder waar het bleef.
 - Verschil met de Claude-versie: de inspanning (relative effort) komt uit `suffer_score` van Strava en kan ontbreken.

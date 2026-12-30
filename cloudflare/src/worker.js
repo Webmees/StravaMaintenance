@@ -120,7 +120,7 @@ const SINCE = '2025-01-01';               // het dashboard kijkt vanaf 1 januari
 let memActs = null;
 async function dashActs(env) {
   if (memActs && Date.now() - memActs.at < FRESH_MS) return memActs.v;
-  let v = await kvGet(env, 'dash_acts', FRESH_MS);
+  let v = await kvGet(env, 'dash_acts2', FRESH_MS);
   if (!v) {
     const access = await accessToken(env);
     const after = Math.floor(Date.parse(SINCE + 'T00:00:00Z') / 1000) - 86400;
@@ -128,14 +128,14 @@ async function dashActs(env) {
     for (let page = 1; page <= MAX_PAGES; page++) {
       const list = await strava(env, access, `/athlete/activities?per_page=200&page=${page}&after=${after}`);
       for (const a of list) v.push({
-        id: String(a.id), name: a.name, sport: a.sport_type || a.type, start: String(a.start_date_local).replace('Z', ''),
+        id: String(a.id), name: a.name, sport: a.sport_type || a.type, gear: a.gear_id ? bare(a.gear_id) : null, start: String(a.start_date_local).replace('Z', ''),
         km: (a.distance || 0) / 1000, hm: a.total_elevation_gain || 0, s: a.moving_time || 0, effort: a.suffer_score ?? null,
         watts: a.average_watts ?? null, device: !!a.device_watts, hr: a.average_heartrate ?? null, hasHr: !!a.has_heartrate,
       });
       if (list.length < 200) break;
     }
     v.sort((x, y) => y.start.localeCompare(x.start));
-    await kvPut(env, 'dash_acts', v);
+    await kvPut(env, 'dash_acts2', v);
   }
   memActs = { at: Date.now(), v };
   return v;
@@ -157,7 +157,9 @@ function bestMeans(time, watts) {
   return out;
 }
 async function bestEfforts(env) {
+  const names = new Map((await gear(env)).map(g => [g.gear_id.id, g.name]));
   const rides = (await dashActs(env)).filter(a => (a.sport === 'Ride' || a.sport === 'GravelRide') && a.device);
+  const byId = new Map(rides.map(a => [a.id, a]));
   const done = new Set((await env.DB.prepare('SELECT id FROM dash_power').all()).results.map(r => r.id));
   const todo = rides.filter(a => !done.has(a.id));
   if (todo.length) {
@@ -177,9 +179,10 @@ async function bestEfforts(env) {
   const { results } = await env.DB.prepare('SELECT * FROM dash_power').all();
   const best = new Map();
   for (const r of results) if (ids.has(r.id)) for (const [, col, type] of POWER_WINDOWS) {
-    if (r[col] == null) continue;
-    const k = `${r.sport}|${r.year}|${type}`;
-    if (!best.has(k) || r[col] > best.get(k).value) best.set(k, { sport: r.sport, best_effort_type: type, year: r.year, value: r[col] });
+    const fiets = names.get(byId.get(r.id).gear);
+    if (r[col] == null || !fiets) continue;
+    const k = `${fiets}|${r.year}|${type}`;
+    if (!best.has(k) || r[col] > best.get(k).value) best.set(k, { sport: r.sport, gear: fiets, best_effort_type: type, year: r.year, value: r[col] });
   }
   return { efforts: [...best.values()], pending: rides.filter(a => !done.has(a.id)).length };
 }
@@ -225,7 +228,7 @@ function fold(line) {
   return out;
 }
 async function feed(env) {
-  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities','dash_acts','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
+  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities','dash_acts2','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
   const bikes = await gear(env), rides = await activities(env);
   const { results } = await env.DB.prepare('SELECT id, data FROM docs').all();
   const docs = results.map(r => ({ id: r.id, ...JSON.parse(r.data) }));
@@ -307,7 +310,7 @@ async function apiRoute(req, env, url) {
     return json({ url: `${url.origin}/cal/${secret}.ics` });
   }
   if (what === 'strava' && req.method === 'POST') {
-    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities','dash_acts','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
+    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities','dash_acts2','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
     if (key === 'get_gear') return json({ gear: await gear(env) });
     if (key === 'search_activities') return json(await search(env, await req.json()));
     if (key === 'list_activities') return json(await listActivities(env, await req.json()));
