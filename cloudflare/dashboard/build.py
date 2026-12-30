@@ -7,6 +7,18 @@ read=lambda p:open(p,encoding='utf-8').read()
 src=read(f'{here}/source.html')
 src=re.sub(r'<meta name="dash-[^"]*"[^>]*>\n?','',src)
 src=src.replace('/_blob/285875b87c01867ba63d004c96f91f59','assets/alpe-dhuez-bord.jpg')
+# Aanpassingen voor Cloudflare: vermogensrecords per fiets (de Worker rekent die zelf uit). Elke vervanging moet kloppen,
+# anders stopt het bouwen en weet je dat de Claude-pagina is veranderd.
+def vervang(tekst,oud,nieuw):
+    assert tekst.count(oud)==1,'niet gevonden in de pagina: '+oud[:60]
+    return tekst.replace(oud,nieuw)
+src=vervang(src,'data-draw="pw-Ride"','data-draw="pw-Filante"')
+src=vervang(src,'data-draw="pw-GravelRide"','data-draw="pw-Rave"')
+src=vervang(src,'id="c-power-weg"','id="c-power-filante"')
+src=vervang(src,'id="c-power-gravel"','id="c-power-rave"')
+src=vervang(src,"sport: e.sport, type: e.best_effort_type","sport: e.sport, fiets: e.gear || null, type: e.best_effort_type")
+src=vervang(src,"for (const [sport, label] of [['Ride', 'weg'], ['GravelRide', 'gravel']]) {","for (const [sport, label] of [['Filante', 'Filante'], ['Rave', 'Rave']]) {")
+src=vervang(src,"rows = d.filter(r => r.sport === sport && r.watt != null)","rows = d.filter(r => r.fiets === sport && r.watt != null)")
 assert '/_blob/' not in src,'er staat nog een Claude-adres in de pagina'
 ds={os.path.basename(f)[:-5]:json.load(open(f,encoding='utf-8')) for f in sorted(glob.glob(f'{here}/datasets/*.json'))}
 shim=read(f'{here}/shim.js').replace('DATASETS[',  'DATASETS[')

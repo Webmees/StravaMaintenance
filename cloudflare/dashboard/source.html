@@ -455,13 +455,13 @@
         <p class="ap-muted">Records uit Strava per duur. Elke staaf is een jaar; tik op een groep voor de waarden.</p>
         <div class="ap-legend" data-draw="legpw">—</div>
         <div class="ap-pw">
-          <div class="ap-panel" id="c-power-filante" data-embeddable>
+          <div class="ap-panel" id="c-power-weg" data-embeddable>
             <h3>Weg (o.a. Filante)</h3>
-            <div class="ap-chart" data-draw="pw-Filante" data-source="best">—</div>
+            <div class="ap-chart" data-draw="pw-Ride" data-source="best">—</div>
           </div>
-          <div class="ap-panel" id="c-power-rave" data-embeddable>
+          <div class="ap-panel" id="c-power-gravel" data-embeddable>
             <h3>Gravel (Rave)</h3>
-            <div class="ap-chart" data-draw="pw-Rave" data-source="best">—</div>
+            <div class="ap-chart" data-draw="pw-GravelRide" data-source="best">—</div>
           </div>
         </div>
       </div>
@@ -547,7 +547,7 @@ dash.loader('perf', {description: 'Haalt voor de 40 nieuwste ritten per rit het 
 }});
 dash.loader('best', {description: 'Eén rij per record.', fn: ({answer}) => {
   if (!answer || !Array.isArray(answer.efforts)) throw new Error('Strava gaf geen records terug');
-  return {rows: answer.efforts.map(e => ({sport: e.sport, fiets: e.gear || null, type: e.best_effort_type, jaar: e.year, watt: e.value}))};
+  return {rows: answer.efforts.map(e => ({sport: e.sport, type: e.best_effort_type, jaar: e.year, watt: e.value}))};
 }});
 dash.loader('zones', {description: 'De ingestelde FTP.', fn: ({answer}) => ({rows: [{ftp: answer && answer.ftp != null ? answer.ftp : null}]})});
 
@@ -1029,10 +1029,10 @@ function body(el, id, keys, cols, sortFn) {
 const PW_DUR = [['GreatestPower1min', '1 min'], ['GreatestPower5min', '5 min'], ['GreatestPower20min', '20 min'], ['GreatestPower1hr', '1 uur']], PW_YEARS = [2024, 2025, 2026];
 const pwColor = yr => dash.colors[PW_YEARS.indexOf(yr) % dash.colors.length];
 dash.draw('legpw', el => { const s = dash.data('best'); if (s.status !== 'ok') { el.textContent = '—'; return; } legend(el, PW_YEARS.filter(y => s.data.some(r => r.jaar === y)).map(y => [String(y), pwColor(y)])); });
-for (const [sport, label] of [['Filante', 'Filante'], ['Rave', 'Rave']]) {
+for (const [sport, label] of [['Ride', 'weg'], ['GravelRide', 'gravel']]) {
   dash.draw('pw-' + sport, el => {
     const d = state(el, 'best'); if (!d) return;
-    const rows = d.filter(r => r.fiets === sport && r.watt != null).map(r => ({...r, watt: +r.watt}));
+    const rows = d.filter(r => r.sport === sport && r.watt != null).map(r => ({...r, watt: +r.watt}));
     if (!rows.length) { el.textContent = 'Geen records gevonden.'; return; }
     const f = frame(el, 'Staafgrafiek van het beste vermogen per duur en per jaar, ' + label), {svg, w, h, m} = f; m.t = 20;
     const years = PW_YEARS.filter(y => rows.some(r => r.jaar === y));

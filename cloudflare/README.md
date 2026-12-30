@@ -25,7 +25,7 @@ Het Strava-dashboard (Op weg naar Alpe d'HuZes) staat op `/dashboard/` van dezel
 Strava-API-app (één callback-domein), dezelfde `STRAVA_CLIENT_ID` en `STRAVA_CLIENT_SECRET`, dezelfde login.
 
 - Open `/dashboard/`; sta je niet ingelogd, kies dan "Verbind met Strava". Daarna kom je terug op het dashboard.
-- Bron: `dashboard/source.html` (de pagina uit Claude) plus `dashboard/shim.js` (vervangt de Claude-omgeving) en
+- Bron: `dashboard/source.html` (een exacte kopie van de pagina uit Claude; de aanpassingen voor Cloudflare staan in `build.py`) plus `dashboard/shim.js` (vervangt de Claude-omgeving) en
   `dashboard/datasets/*.json`. Bouwen: `python3 dashboard/build.py`, de uitkomst staat in `public/dashboard/`.
 - VO2max en notities staan in de eigen D1-database (tabel `dash_docs`), alleen zichtbaar na inloggen.
 - Vermogensrecords (beste 1, 5, 20 en 60 minuten per jaar, per fiets: Filante en Rave) rekent de Worker zelf uit de vermogensdata
