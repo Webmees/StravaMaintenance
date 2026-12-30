@@ -21,6 +21,7 @@ async function init(db) {
     'CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS docs (id TEXT PRIMARY KEY, data TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, type TEXT NOT NULL, body BLOB NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS dash_power (id TEXT PRIMARY KEY, sport TEXT, year INTEGER, p60 REAL, p300 REAL, p1200 REAL, p3600 REAL)',
     'CREATE TABLE IF NOT EXISTS dash_docs (coll TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (coll, id))',
   ].map(s => db.prepare(s)));
   ready = true;
@@ -138,6 +139,49 @@ async function dashActs(env) {
   }
   memActs = { at: Date.now(), v };
   return v;
+}
+/* beste gemiddeld vermogen over 1, 5, 20 en 60 minuten, zelf uitgerekend uit de vermogensdata per rit */
+const POWER_WINDOWS = [[60, 'p60', 'GreatestPower1min'], [300, 'p300', 'GreatestPower5min'], [1200, 'p1200', 'GreatestPower20min'], [3600, 'p3600', 'GreatestPower1hr']];
+const POWER_BATCH = 20;                   // ritten per verzoek, houdt het aantal Strava-verzoeken laag
+function bestMeans(time, watts) {
+  const n = Math.min(time[time.length - 1] + 1, 6 * 3600), p = new Float64Array(n + 1);
+  const w = new Float64Array(n); let j = 0;
+  for (let t = 0; t < n; t++) { while (j + 1 < time.length && time[j + 1] <= t) j++; w[t] = time[j] <= t && t - time[j] < 30 ? watts[j] || 0 : 0; }
+  for (let t = 0; t < n; t++) p[t + 1] = p[t] + w[t];
+  const out = {};
+  for (const [len, col] of POWER_WINDOWS) {
+    let best = null;
+    for (let t = len; t <= n; t++) { const m = (p[t] - p[t - len]) / len; if (best === null || m > best) best = m; }
+    out[col] = best === null ? null : Math.round(best);
+  }
+  return out;
+}
+async function bestEfforts(env) {
+  const rides = (await dashActs(env)).filter(a => (a.sport === 'Ride' || a.sport === 'GravelRide') && a.device);
+  const done = new Set((await env.DB.prepare('SELECT id FROM dash_power').all()).results.map(r => r.id));
+  const todo = rides.filter(a => !done.has(a.id));
+  if (todo.length) {
+    const access = await accessToken(env);
+    for (const a of todo.slice(0, POWER_BATCH)) {
+      let m = { p60: null, p300: null, p1200: null, p3600: null };
+      try {
+        const st = await strava(env, access, `/activities/${a.id}/streams?keys=time,watts&key_by_type=true`);
+        if (st.time?.data?.length && st.watts?.data?.length) m = bestMeans(st.time.data, st.watts.data);
+      } catch (e) { if (e.status === 429 || e.status === 401) break; }   // limiet bereikt: een volgende keer verder
+      await env.DB.prepare('INSERT OR REPLACE INTO dash_power (id,sport,year,p60,p300,p1200,p3600) VALUES (?,?,?,?,?,?,?)')
+        .bind(a.id, a.sport, +a.start.slice(0, 4), m.p60, m.p300, m.p1200, m.p3600).run();
+      done.add(a.id);
+    }
+  }
+  const ids = new Set(rides.map(a => a.id));
+  const { results } = await env.DB.prepare('SELECT * FROM dash_power').all();
+  const best = new Map();
+  for (const r of results) if (ids.has(r.id)) for (const [, col, type] of POWER_WINDOWS) {
+    if (r[col] == null) continue;
+    const k = `${r.sport}|${r.year}|${type}`;
+    if (!best.has(k) || r[col] > best.get(k).value) best.set(k, { sport: r.sport, best_effort_type: type, year: r.year, value: r[col] });
+  }
+  return { efforts: [...best.values()], pending: rides.filter(a => !done.has(a.id)).length };
 }
 async function listActivities(env, args) {
   const first = Math.min(Math.max(+args.first || 100, 1), 200), offset = Math.max(+args.after || 0, 0);
@@ -270,7 +314,7 @@ async function apiRoute(req, env, url) {
     if (key === 'get_activity_performance') return json(await performance(env, await req.json()));
     if (key === 'get_athlete_profile') return json({ weight: (await athlete(env)).weight });
     if (key === 'get_athlete_zones') return json({ ftp: (await athlete(env)).ftp });
-    if (key === 'get_athlete_best_efforts') return json({ efforts: [] });   // Strava geeft geen vermogensrecords via de gewone API
+    if (key === 'get_athlete_best_efforts') return json(await bestEfforts(env));
   }
   if (what === 'dash') {                     // VO2max en notities van het dashboard
     if (!/^(herstel|notities)$/.test(key || '')) return json({ error: 'verzameling' }, 400);

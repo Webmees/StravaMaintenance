@@ -29,7 +29,14 @@ async function loadDataset(id) {
     if (d.source.kind === 'store') {
       set(id, { status: 'ok', data: await req('/api/dash/' + d.source.path.split('/').filter(Boolean).slice(-2)[0]) });
     } else {
-      const args = d.source.args || {}, answer = await call(d.source.tool, args), l = loaders[id];
+      const args = d.source.args || {};
+      let answer = await call(d.source.tool, args);
+      // vermogensrecords worden per rit uitgerekend: vraag door tot alles klaar is (of Strava om rust vraagt)
+      for (let i = 0; answer && answer.pending > 0 && i < 40; i++) {
+        const before = answer.pending; answer = await call(d.source.tool, args);
+        if (answer.pending >= before) break;
+      }
+      const l = loaders[id];
       if (!l) throw new Error('geen loader voor ' + id);
       const out = await l.fn({ answer, args, call });
       set(id, { status: 'ok', data: out.rows || [], truncated: !!out.truncated });
