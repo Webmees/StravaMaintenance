@@ -33,3 +33,10 @@ function calBox(){
   box.append(pc,st);
   return box;
 }
+/* Instellingen boven het agendablok zetten */
+const basisOverzicht=overview;
+overview=function(v){
+  basisOverzicht(v);
+  const c=v.querySelector(':scope>.cal'),s=c&&c.nextElementSibling;
+  if(s)v.insertBefore(s,c);
+};
