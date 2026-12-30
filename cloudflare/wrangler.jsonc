@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stravamaintenance",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  // Waarden die je in het dashboard invult blijven staan bij een nieuwe uitrol
+  "keep_vars": true,
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*", "/auth/*"] },
+  // De database wordt bij de eerste uitrol vanzelf aangemaakt
+  "d1_databases": [{ "binding": "DB" }]
+}

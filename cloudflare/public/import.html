@@ -1,0 +1,12 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gegevens overzetten</title>
+<style>body{font-family:system-ui;max-width:32rem;margin:2rem auto;padding:0 1rem;background:#111;color:#eee}input,button{font-size:1rem;margin:.5rem 0}</style></head>
+<body><h1>Gegevens overzetten</h1><p>Kies het JSON-bestand met je gegevens uit de Claude-app. Onderdelen met dezelfde id worden overschreven.</p>
+<input type="file" id="f" accept=".json,application/json"><br><button id="b">Importeren</button><p id="m" role="status"></p><p><a href="/" style="color:#fc4c02">Naar de app</a></p>
+<script>
+document.getElementById('b').onclick=async()=>{
+  const m=document.getElementById('m'),f=document.getElementById('f').files[0];
+  if(!f){m.textContent='Kies eerst een bestand.';return}
+  const r=await fetch('/api/import',{method:'POST',headers:{'content-type':'application/json'},body:await f.text()});
+  m.textContent=r.ok?(await r.json()).count+' documenten overgezet.':r.status===401?'Log eerst in via de app.':'Importeren mislukt.';
+};
+</script></body></html>

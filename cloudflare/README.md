@@ -1,0 +1,19 @@
+# Fietsonderhoud op Cloudflare
+
+Zelfde app als `v2/`, maar met een eigen Strava-login en opslag in Cloudflare D1.
+
+## Instellen
+1. Cloudflare > Workers & Pages: koppel deze repo. Root directory: `cloudflare`, deploy command: `npx wrangler deploy`.
+   De naam van de Worker moet gelijk zijn aan `name` in `wrangler.jsonc` (`stravamaintenance`).
+2. Settings > Variables and Secrets: `STRAVA_CLIENT_ID` en `STRAVA_CLIENT_SECRET` (type Secret).
+3. strava.com/settings/api > Authorization Callback Domain: het adres van de Worker, zonder `https://`.
+4. Open de app en kies "Verbind met Strava". De eerste die inlogt is de eigenaar.
+
+Gegevens uit de Claude-app overzetten: `/import.html` (na inloggen).
+
+## Verschillen met de Claude-versie
+- Geen automatische Google Agenda en geen prijscontrole; het agendabestand (.ics) werkt wel.
+- Ritten worden 30 minuten bewaard en na uiterlijk 7 dagen verwijderd.
+
+## Ontwikkelen
+Na wijzigingen in `v2/src`: `python3 build.py` en `public/` mee committen.
