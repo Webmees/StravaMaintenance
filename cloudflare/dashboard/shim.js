@@ -3,6 +3,7 @@
 (() => {
 const SEP = '\u0000';
 const loaders = {}, calcs = {}, drawFns = {}, listeners = [], st = {}, cache = {};
+const retried = {};
 let started = false, timer = 0, needLogin = false;
 
 const login = () => {
@@ -41,7 +42,17 @@ async function loadDataset(id) {
       const out = await l.fn({ answer, args, call });
       set(id, { status: 'ok', data: out.rows || [], truncated: !!out.truncated });
     }
-  } catch (e) { console.error(id, e); set(id, { status: 'error', data: [], message: e.message }); }
+  } catch (e) {
+    console.error(id, e); set(id, { status: 'error', data: [], message: e.message });
+    if (e.code === 'needs_reauth') return;
+    const box = document.getElementById('dash-msg');            // laat zien wat er mis ging en probeer het zo nog eens
+    if (box && !needLogin) {
+      const p = document.createElement('p'); p.dataset.fout = id;
+      p.textContent = 'Kon "' + (DATASETS[id].title || id) + '" niet laden (' + e.message + '). Nieuwe poging over 30 seconden.';
+      box.querySelector('[data-fout="' + id + '"]')?.remove(); box.append(p); box.hidden = false;
+    }
+    if (!retried[id]) { retried[id] = 1; setTimeout(async () => { await loadDataset(id); const b2 = document.getElementById('dash-msg'); if (st[id].status === 'ok') { b2?.querySelector('[data-fout="' + id + '"]')?.remove(); if (b2 && !b2.children.length) b2.hidden = true; } }, 30000); }
+  }
 }
 function evalCalcs() {
   let moved = true, guard = 0;
