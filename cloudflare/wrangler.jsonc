@@ -7,5 +7,7 @@
   "keep_vars": true,
   "assets": { "directory": "./public", "run_worker_first": ["/api/*", "/auth/*", "/cal/*"] },
   // De database wordt bij de eerste uitrol vanzelf aangemaakt
+  // Wekelijkse prijscontrole: maandag 05:00 UTC
+  "triggers": { "crons": ["0 5 * * MON"] },
   "d1_databases": [{ "binding": "DB" }]
 }

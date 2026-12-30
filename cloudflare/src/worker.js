@@ -1,6 +1,7 @@
 /* Fietsonderhoud op Cloudflare: Strava-login, Strava-gegevens en opslag in D1.
    Secrets: STRAVA_CLIENT_ID en STRAVA_CLIENT_SECRET. Optioneel: STRAVA_ATHLETE_ID (enige toegestane gebruiker). */
 import { info, dueDate } from './core.gen.js';
+import { checkPrices } from './prices.js';
 
 const COOKIE = 'fo_sessie';
 const SESSION_S = 60 * 60 * 24 * 30;
@@ -193,6 +194,10 @@ async function apiRoute(req, env, url) {
   const [, , what, key] = url.pathname.split('/');
 
   if (what === 'me') return json({ id });
+  if (what === 'prices') {                   // GET: laatste uitslag, POST: nu controleren (max 1x per 10 minuten)
+    if (req.method === 'POST') return json(await kvGet(env, 'prices', 10 * 60 * 1000) || await checkPrices(env));
+    return json(await kvGet(env, 'prices') || {});
+  }
   if (what === 'feed') {                     // GET geeft de geheime link, POST maakt een nieuwe
     let secret = await kvGet(env, 'feed');
     if (!secret || req.method === 'POST') {
@@ -253,6 +258,9 @@ async function apiRoute(req, env, url) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(init(env.DB).then(() => checkPrices(env)));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!env.STRAVA_CLIENT_ID || !env.STRAVA_CLIENT_SECRET)
