@@ -794,8 +794,8 @@ function overview(v){
   });
   v.append(grid);
   const pc=pcBox();if(pc&&S.loaded)v.append(pc);
-  const c=calBox();if(c&&S.loaded&&S.parts.length)v.append(c);
   v.append(settingsBox());
+  const c=calBox();if(c&&S.loaded&&S.parts.length)v.append(c);
 }
 
 /* Fietsscherm en onderdeelscherm */
@@ -1065,12 +1065,5 @@ function calBox(){
   box.append(pc,st);
   return box;
 }
-/* Instellingen boven het agendablok zetten */
-const basisOverzicht=overview;
-overview=function(v){
-  basisOverzicht(v);
-  const c=v.querySelector(':scope>.cal'),s=c&&c.nextElementSibling;
-  if(s)v.insertBefore(s,c);
-};
 
 </script></body></html>

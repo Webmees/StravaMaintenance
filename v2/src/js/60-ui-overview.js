@@ -96,6 +96,6 @@ function overview(v){
   });
   v.append(grid);
   const pc=pcBox();if(pc&&S.loaded)v.append(pc);
-  const c=calBox();if(c&&S.loaded&&S.parts.length)v.append(c);
   v.append(settingsBox());
+  const c=calBox();if(c&&S.loaded&&S.parts.length)v.append(c);
 }
