@@ -18,3 +18,17 @@ Gegevens uit de Claude-app overzetten: `/import.html` (na inloggen).
 
 ## Ontwikkelen
 Na wijzigingen in `v2/src`: `python3 build.py` en `public/` mee committen.
+
+## Dashboard in dezelfde Worker
+
+Het Strava-dashboard (Op weg naar Alpe d'HuZes) staat op `/dashboard/` van dezelfde Worker. Eén Worker, één
+Strava-API-app (één callback-domein), dezelfde `STRAVA_CLIENT_ID` en `STRAVA_CLIENT_SECRET`, dezelfde login.
+
+- Open `/dashboard/`; sta je niet ingelogd, kies dan "Verbind met Strava". Daarna kom je terug op het dashboard.
+- Bron: `dashboard/source.html` (de pagina uit Claude) plus `dashboard/shim.js` (vervangt de Claude-omgeving) en
+  `dashboard/datasets/*.json`. Bouwen: `python3 dashboard/build.py`, de uitkomst staat in `public/dashboard/`.
+- VO2max en notities staan in de eigen D1-database (tabel `dash_docs`), alleen zichtbaar na inloggen.
+- Verschillen met de Claude-versie: de records voor vermogen per duur (Weg/Gravel) blijven leeg, want Strava
+  biedt die niet via de gewone API aan. De inspanning (relative effort) komt uit `suffer_score` van Strava en kan
+  ontbreken. Ritten worden 30 minuten bewaard om de Strava-limiet (ca. 100 verzoeken per 15 minuten) te sparen.
+- Het Client Secret komt alleen in Cloudflare (Variables and Secrets), nooit in GitHub.

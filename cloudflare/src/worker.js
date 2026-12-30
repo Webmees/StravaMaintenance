@@ -21,6 +21,7 @@ async function init(db) {
     'CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS docs (id TEXT PRIMARY KEY, data TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, type TEXT NOT NULL, body BLOB NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS dash_docs (coll TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (coll, id))',
   ].map(s => db.prepare(s)));
   ready = true;
 }
@@ -113,6 +114,57 @@ async function search(env, args) {
   };
 }
 
+/* ---- dashboard: ritten, profiel en eigen opslag ---- */
+const SINCE = '2025-01-01';               // het dashboard kijkt vanaf 1 januari 2025
+let memActs = null;
+async function dashActs(env) {
+  if (memActs && Date.now() - memActs.at < FRESH_MS) return memActs.v;
+  let v = await kvGet(env, 'dash_acts', FRESH_MS);
+  if (!v) {
+    const access = await accessToken(env);
+    const after = Math.floor(Date.parse(SINCE + 'T00:00:00Z') / 1000) - 86400;
+    v = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const list = await strava(env, access, `/athlete/activities?per_page=200&page=${page}&after=${after}`);
+      for (const a of list) v.push({
+        id: String(a.id), name: a.name, sport: a.sport_type || a.type, start: String(a.start_date_local).replace('Z', ''),
+        km: (a.distance || 0) / 1000, hm: a.total_elevation_gain || 0, s: a.moving_time || 0, effort: a.suffer_score ?? null,
+        watts: a.average_watts ?? null, device: !!a.device_watts, hr: a.average_heartrate ?? null, hasHr: !!a.has_heartrate,
+      });
+      if (list.length < 200) break;
+    }
+    v.sort((x, y) => y.start.localeCompare(x.start));
+    await kvPut(env, 'dash_acts', v);
+  }
+  memActs = { at: Date.now(), v };
+  return v;
+}
+async function listActivities(env, args) {
+  const first = Math.min(Math.max(+args.first || 100, 1), 200), offset = Math.max(+args.after || 0, 0);
+  const from = args.range_start ? String(args.range_start) : '';
+  const all = (await dashActs(env)).filter(a => !from || a.start >= from);
+  const next = offset + first;
+  return {
+    activities: all.slice(offset, next).map(a => ({ id: a.id, name: a.name, sport_type: a.sport, start_local: a.start,
+      summary: { distance: a.km, elevation_gain: a.hm, moving_time: a.s, relative_effort: a.effort } })),
+    has_next_page: next < all.length,
+    end_cursor: String(next),
+  };
+}
+async function performance(env, args) {
+  const a = (await dashActs(env)).find(x => x.id === String(args.activity_id));
+  if (!a) throw new HttpError(404, 'onbekende_rit');
+  return { has_device_watts: a.device, average_watts: a.watts, has_heartrate: a.hasHr, average_heartrate: a.hr };
+}
+async function athlete(env) {
+  const hit = await kvGet(env, 'athlete', FRESH_MS);
+  if (hit) return hit;
+  const a = await strava(env, await accessToken(env), '/athlete');
+  const v = { weight: a.weight ?? null, ftp: a.ftp ?? null };
+  await kvPut(env, 'athlete', v);
+  return v;
+}
+
 /* ---- agenda-abonnement (.ics) ---- */
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const ymd = d => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }).replace(/-/g, '');
@@ -129,7 +181,7 @@ function fold(line) {
   return out;
 }
 async function feed(env) {
-  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities') AND at < ?").bind(Date.now() - MAX_MS).run();
+  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities','dash_acts','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
   const bikes = await gear(env), rides = await activities(env);
   const { results } = await env.DB.prepare('SELECT id, data FROM docs').all();
   const docs = results.map(r => ({ id: r.id, ...JSON.parse(r.data) }));
@@ -159,11 +211,14 @@ async function feed(env) {
 }
 
 /* ---- routes ---- */
+const safeNext = n => (typeof n === 'string' && /^\/[A-Za-z0-9_\/.-]{0,100}$/.test(n) && !n.startsWith('//') ? n : '/');
+
 async function auth(req, env, url) {
   if (url.pathname === '/auth/login') {
     const state = crypto.randomUUID();
+    const next = safeNext(url.searchParams.get('next'));
     const q = new URLSearchParams({ client_id: env.STRAVA_CLIENT_ID, redirect_uri: url.origin + '/auth/callback', response_type: 'code', scope: 'read,profile:read_all,activity:read_all', state });
-    return new Response(null, { status: 302, headers: { location: `${api(env)}/oauth/authorize?${q}`, 'set-cookie': setCookie('fo_state', state, 600) } });
+    return new Response(null, { status: 302, headers: (() => { const h = new Headers({ location: `${api(env)}/oauth/authorize?${q}` }); h.append('set-cookie', setCookie('fo_state', state, 600)); h.append('set-cookie', setCookie('fo_next', next, 600)); return h; })() });
   }
   if (url.pathname === '/auth/callback') {
     const code = url.searchParams.get('code'), state = url.searchParams.get('state');
@@ -178,9 +233,10 @@ async function auth(req, env, url) {
     if (String(owner) !== id) return new Response('Deze app is van iemand anders.', { status: 403 });
     await kvPut(env, 'token', keep(t));
     const exp = Date.now() + SESSION_S * 1000;
-    const headers = new Headers({ location: '/' });
+    const headers = new Headers({ location: safeNext(cookieOf(req, 'fo_next')) });
     headers.append('set-cookie', setCookie(COOKIE, `${id}.${exp}.${await sign(env, `${id}.${exp}`)}`, SESSION_S));
     headers.append('set-cookie', setCookie('fo_state', '', 0));
+    headers.append('set-cookie', setCookie('fo_next', '', 0));
     return new Response(null, { status: 302, headers });
   }
   return new Response('Niet gevonden', { status: 404 });
@@ -191,7 +247,7 @@ async function apiRoute(req, env, url) {
   const id = await session(req, env);
   if (!id) return json({ error: 'niet_ingelogd' }, 401);
   if (req.method !== 'GET' && req.headers.get('origin') !== url.origin) return json({ error: 'herkomst' }, 403);
-  const [, , what, key] = url.pathname.split('/');
+  const [, , what, key, key2] = url.pathname.split('/');
 
   if (what === 'me') return json({ id });
   if (what === 'prices') {                   // GET: laatste uitslag, POST: nu controleren (max 1x per 10 minuten)
@@ -207,9 +263,30 @@ async function apiRoute(req, env, url) {
     return json({ url: `${url.origin}/cal/${secret}.ics` });
   }
   if (what === 'strava' && req.method === 'POST') {
-    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities') AND at < ?").bind(Date.now() - MAX_MS).run();
+    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities','dash_acts','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
     if (key === 'get_gear') return json({ gear: await gear(env) });
     if (key === 'search_activities') return json(await search(env, await req.json()));
+    if (key === 'list_activities') return json(await listActivities(env, await req.json()));
+    if (key === 'get_activity_performance') return json(await performance(env, await req.json()));
+    if (key === 'get_athlete_profile') return json({ weight: (await athlete(env)).weight });
+    if (key === 'get_athlete_zones') return json({ ftp: (await athlete(env)).ftp });
+    if (key === 'get_athlete_best_efforts') return json({ efforts: [] });   // Strava geeft geen vermogensrecords via de gewone API
+  }
+  if (what === 'dash') {                     // VO2max en notities van het dashboard
+    if (!/^(herstel|notities)$/.test(key || '')) return json({ error: 'verzameling' }, 400);
+    if (!key2 && req.method === 'GET') {
+      const { results } = await env.DB.prepare('SELECT data FROM dash_docs WHERE coll=?').bind(key).all();
+      return json(results.map(r => JSON.parse(r.data)));
+    }
+    if (!DOC_ID.test(key2 || '')) return json({ error: 'id' }, 400);
+    if (req.method === 'DELETE') { await env.DB.prepare('DELETE FROM dash_docs WHERE coll=? AND id=?').bind(key, key2).run(); return json({}); }
+    if (req.method === 'PUT') {
+      const text = await req.text(), body = JSON.parse(text || 'null');
+      if (text.length > 4000 || !body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'ongeldig' }, 400);
+      await env.DB.prepare('INSERT OR REPLACE INTO dash_docs (coll,id,data) VALUES (?,?,?)').bind(key, key2, text).run();
+      return json({});
+    }
+    return json({ error: 'niet_gevonden' }, 404);
   }
   if (what === 'docs') {
     if (!key && req.method === 'GET') {
