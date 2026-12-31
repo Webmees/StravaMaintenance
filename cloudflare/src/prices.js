@@ -1,5 +1,6 @@
 /* Gratis prijscontrole: leest de prijs van de opgeslagen productpagina (gestructureerde gegevens).
    Alleen euro-prijzen, en alleen als duidelijk is welke prijs bij het onderdeel hoort. */
+import { info } from './core.gen.js';
 const MAX_PARTS = 20;   // gratis plan: maximaal 50 externe verzoeken per keer
 const num = v => { const n = Number(String(v ?? '').trim().replace(',', '.')); return Number.isFinite(n) && n > 0 && n < 5000 ? Math.round(n * 100) / 100 : null; };
 const digits = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
@@ -35,12 +36,17 @@ export function findPrice(html, sku) {
   return meta('product:price:currency') === 'EUR' ? num(meta('product:price:amount')) : null;
 }
 
-export async function checkPrices(env) {
+// Alleen onderdelen die bijna aan vervanging toe zijn (nog 500 km of minder). Lukt Strava niet, dan slaan we de controle over.
+const DUE_KM = 500;
+export async function checkPrices(env, getGear) {
+  let kmById = null;
+  try { kmById = new Map((await getGear(env)).map(g => [g.gear_id.id, g.total_distance / 1e3])); } catch (e) {}
+  const dueNow = p => !!kmById && p.interval > 0 && kmById.has(String(p.bike)) && info(p, { km: kmById.get(String(p.bike)) }, 0).left <= DUE_KM;
   const { results } = await env.DB.prepare('SELECT id, data FROM docs').all();
   const parts = results.filter(r => !r.id.startsWith('_')).map(r => ({ id: r.id, ...JSON.parse(r.data) }))
-    .filter(p => usableUrl(p.shop)).slice(0, MAX_PARTS);
+    .filter(p => usableUrl(p.shop) && dueNow(p)).slice(0, MAX_PARTS);
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
-  const report = { at: Date.now(), checked: parts.length, changed: [], failed: [] };
+  const report = { at: Date.now(), strava: !!kmById, checked: parts.length, changed: [], failed: [] };
   for (const p of parts) {
     try {
       const r = await fetch(p.shop, { headers: { 'user-agent': 'Fietsonderhoud prijscontrole (persoonlijk gebruik)', accept: 'text/html', 'accept-language': 'nl-NL' }, signal: AbortSignal.timeout(10000) });

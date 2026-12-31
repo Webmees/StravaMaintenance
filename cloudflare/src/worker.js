@@ -298,7 +298,7 @@ async function apiRoute(req, env, url) {
 
   if (what === 'me') return json({ id });
   if (what === 'prices') {                   // GET: laatste uitslag, POST: nu controleren (max 1x per 10 minuten)
-    if (req.method === 'POST') return json(await kvGet(env, 'prices', 10 * 60 * 1000) || await checkPrices(env));
+    if (req.method === 'POST') return json(await kvGet(env, 'prices', 10 * 60 * 1000) || await checkPrices(env, gear));
     return json(await kvGet(env, 'prices') || {});
   }
   if (what === 'feed') {                     // GET geeft de geheime link, POST maakt een nieuwe
@@ -383,7 +383,7 @@ async function apiRoute(req, env, url) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(init(env.DB).then(() => checkPrices(env)));
+    ctx.waitUntil(init(env.DB).then(() => checkPrices(env, gear)));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
