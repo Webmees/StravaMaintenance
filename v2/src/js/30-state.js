@@ -15,7 +15,7 @@ function applyPrefs(){
   document.documentElement.lang=lang;document.title=t('title');
   S.bikes=S.allBikes.filter(b=>!hiddenIds().includes(b.id));
   if(S.cur&&!S.bikes.some(b=>b.id===S.cur)){S.cur=null;S.sel=null}
-  S.bikes.forEach(b=>loadPace(b.id));
+  S.bikes.forEach(b=>{loadPace(b.id);loadWet(b)});
 }
 function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function say(s){$('msg').replaceChildren(el('p',s))}

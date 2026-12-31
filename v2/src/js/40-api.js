@@ -16,6 +16,26 @@ async function loadPace(id){
   }catch(e){S.pace[id]=-1}
   render();
 }
+/* ---- natte km uit het weer dat Strava bij een rit geeft ---- */
+/* In Cloudflare levert de Worker b.wet al aan; zonder weergegevens blijft b.wet leeg */
+const WET_RE=/rain|drizzle|shower|thunder|sleet|snow|hail/i;
+const wetSeen={};
+async function loadWet(b){
+  if(b.wet||wetSeen[b.id])return;wetSeen[b.id]=true;
+  try{
+    const rides=[];let offset=0,weather=false;
+    for(let i=0;i<10;i++){
+      const d=await call('search_activities',{bike_id:b.id,first:100,offset});
+      d.activities.forEach(a=>{
+        if(a.weather)weather=true;
+        const wet=a.sport_type!=='VirtualRide'&&WET_RE.test(a.weather?.condition||'');
+        rides.push([(a.summary.distance||0)/1000,wet?1:0,+String(a.start_local).slice(0,4)]);
+      });
+      if(!d.has_next_page)break;offset=d.next_offset;
+    }
+    if(weather){b.wet=rides;render()}
+  }catch(e){delete wetSeen[b.id]}
+}
 /* ---- ritten ---- */
 const inYear=x=>+String(x.date).slice(0,4)===S.ridesYear;
 async function loadRides(id){

@@ -4,7 +4,7 @@ const gear=[
  {gear_id:{id:'16877010',gear_type:'Bike'},name:'Filante',retired:false,total_distance:4342411,frame_type:'Road'},
  {gear_id:{id:'17547752',gear_type:'Bike'},name:'ERG',retired:false,total_distance:0,frame_type:'Road'},
  {gear_id:{id:'1',gear_type:'Bike'},name:'Oud',retired:true,total_distance:1,frame_type:'Road'}];
-const acts=[...Array(12)].map((_,i)=>({id:String(i),name:'Rit '+i,start_local:'2026-12-0'+(1+i%9)+'T10:00:00',summary:{distance:(15+i*7)*1000}}));
+const acts=[...Array(12)].map((_,i)=>({id:String(i),name:'Rit '+i,start_local:'2026-12-0'+(1+i%9)+'T10:00:00',summary:{distance:(15+i*7)*1000},weather:{condition:i%4?'Cloudy':'Rain'}}));
 const now=Date.now();
 const day=n=>new Date(now-n*864e5).toISOString().slice(0,10)+'T12:00:00';
 const store={
