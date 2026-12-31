@@ -15,6 +15,8 @@ Gegevens uit de Claude-app overzetten: `/import.html` (na inloggen).
 - Prijscontrole (elke maandag, of met de knop) leest alleen de prijs op de opgeslagen productpagina; niet elke winkel werkt. Zoekpagina's worden overgeslagen.
 - Google Agenda werkt via een abonnement: knop "Kopieer agenda-link", daarna in Google Agenda (computer) bij Andere agenda's > Via URL. Google ververst dit met uren vertraging.
 - Ritten worden 30 minuten bewaard en na uiterlijk 7 dagen verwijderd.
+- Nattekilometerteller: neerslag per rit via Open-Meteo (gratis, niet-commercieel gebruik). Verstuurd worden een afgeronde plek
+  (ca. 10 km) en datums. Ketting en remblokken tellen natte km 1,5 keer; per onderdeel aan te passen.
 
 ## Ontwikkelen
 Na wijzigingen in `v2/src`: `python3 build.py` en `public/` mee committen.

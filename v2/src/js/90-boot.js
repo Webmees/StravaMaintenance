@@ -6,7 +6,7 @@
   if(!S.mcp){say(t('no_strava'));return}
   try{
     const d=await call('get_gear',{gear_types:['Bike']});
-    S.allBikes=d.gear.filter(g=>!g.retired).map(g=>({id:g.gear_id.id,name:g.name,km:g.total_distance/1000,ft:g.frame_type}));
+    S.allBikes=d.gear.filter(g=>!g.retired).map(g=>({id:g.gear_id.id,name:g.name,km:g.total_distance/1000,ft:g.frame_type,wet:g.wet,wetPending:g.wet_pending}));
   }catch(e){say(t('strava_fail'));return}
   if(!S.allBikes.length){say(t('no_bikes'));return}
   $('msg').replaceChildren();applyPrefs();render();

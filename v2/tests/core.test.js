@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const dir=__dirname+'/../src/js/';
 const code=['00-i18n.js','10-util.js','20-core.js'].map(f=>fs.readFileSync(dir+f,'utf8')).join('\n');
 const ctx={navigator:{language:'nl'},URL,Date,Math};vm.createContext(ctx);
-vm.runInContext(code+';this.api={totalKm,editLog,info,levelOf,dueDate,byDue,cheaper,shopFields,addLog,priceUpdates,isDocUrl,gcol,t,setLang}',ctx);
+vm.runInContext(code+';this.api={totalKm,editLog,info,levelOf,dueDate,byDue,cheaper,shopFields,addLog,priceUpdates,isDocUrl,gcol,t,setLang,wetKm,wetFactor}',ctx);
 const A=ctx.api,NOW=Date.UTC(2026,11,16,12);
 const b={id:'1',km:1000};
 let n=0;const ok=(name,fn)=>{fn();n++;console.log('ok',name)};
@@ -39,4 +39,11 @@ ok('totaal km',()=>{
   assert.equal(A.totalKm({start:17,log:[{km:4180,part:null},{km:4277,part:4277},{km:4342,part:4342}]},4466),4466);
   assert.equal(A.totalKm({start:1000,log:[{km:1000,part:500}]},1200),700);
   assert.equal(A.totalKm({start:50,log:[]},120),70)});
+ok('regen: natte km tellen zwaarder voor ketting, niet voor andere delen',()=>{
+  const w={id:'1',km:1000,wet:[[100,1,2026],[100,0,2026],[100,1,2026]]};
+  assert.equal(A.wetKm(w.wet,250),150);
+  const i=A.info({name:'Ketting',start:750,interval:3000},w,70,NOW);assert.equal(i.used,250);assert.equal(i.extra,75);assert.equal(i.left,2675);
+  assert.equal(A.info({name:'Kettingblad',start:750,interval:3000},w,70,NOW).extra,0);
+  assert.equal(A.wetFactor({name:'Remblokken'}),1.5);assert.equal(A.wetFactor({name:'Cassette',wetx:2}),2);
+});
 console.log(n,'tests geslaagd');

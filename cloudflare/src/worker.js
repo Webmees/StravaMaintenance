@@ -2,6 +2,7 @@
    Secrets: STRAVA_CLIENT_ID en STRAVA_CLIENT_SECRET. Optioneel: STRAVA_ATHLETE_ID (enige toegestane gebruiker). */
 import { info, dueDate } from './core.gen.js';
 import { checkPrices } from './prices.js';
+import { withWet } from './wet.js';
 
 const COOKIE = 'fo_sessie';
 const SESSION_S = 60 * 60 * 24 * 30;
@@ -90,20 +91,23 @@ async function gear(env) {
   return out;
 }
 async function activities(env) {
-  const hit = await kvGet(env, 'activities', FRESH_MS);
+  const hit = await kvGet(env, 'activities2', FRESH_MS);
   if (hit) return hit;
   const access = await accessToken(env);
   const all = [];
   for (let page = 1; page <= MAX_PAGES; page++) {
     const list = await strava(env, access, `/athlete/activities?per_page=200&page=${page}`);
     for (const a of list) if (a.gear_id?.startsWith('b'))
-      all.push([String(a.id), a.name, a.start_date_local.replace('Z', ''), a.distance, bare(a.gear_id)]);
+      all.push([String(a.id), a.name, a.start_date_local.replace('Z', ''), a.distance, bare(a.gear_id),
+        ...(a.start_latlng?.length ? a.start_latlng.map(x => Math.round(x * 10) / 10) : [null, null]),
+        a.elapsed_time || a.moving_time || 0, !!a.trainer || a.sport_type === 'VirtualRide']);
     if (list.length < 200) break;
   }
   all.sort((x, y) => y[2].localeCompare(x[2]));
-  await kvPut(env, 'activities', all);
+  await kvPut(env, 'activities2', all);
   return all;
 }
+const wetGear = async env => withWet(env, await gear(env), await activities(env));
 async function search(env, args) {
   const first = Math.min(+args.first || 50, 100), offset = +args.offset || 0;
   const list = (await activities(env)).filter(a =>
@@ -228,8 +232,8 @@ function fold(line) {
   return out;
 }
 async function feed(env) {
-  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities','dash_acts2','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
-  const bikes = await gear(env), rides = await activities(env);
+  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities2','dash_acts2','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
+  const rides = await activities(env), bikes = await withWet(env, await gear(env), rides);
   const { results } = await env.DB.prepare('SELECT id, data FROM docs').all();
   const docs = results.map(r => ({ id: r.id, ...JSON.parse(r.data) }));
   const hidden = docs.find(d => d.id === '_prefs')?.hidden ?? ['17547752'];
@@ -239,7 +243,7 @@ async function feed(env) {
   for (const g of bikes) {
     const id = g.gear_id.id;
     if (g.retired || hidden.includes(id)) continue;
-    const b = { id, name: g.name, km: g.total_distance / 1000 };
+    const b = { id, name: g.name, km: g.total_distance / 1000, wet: g.wet };
     const rate = rides.filter(a => a[4] === id && a[2] >= since).reduce((m, a) => m + a[3], 0) / 1000 / (90 / 7);
     for (const p of docs.filter(d => !d.id.startsWith('_') && d.bike === id)) {
       const i = info(p, b, rate), due = dueDate(i);
@@ -298,7 +302,7 @@ async function apiRoute(req, env, url) {
 
   if (what === 'me') return json({ id });
   if (what === 'prices') {                   // GET: laatste uitslag, POST: nu controleren (max 1x per 10 minuten)
-    if (req.method === 'POST') return json(await kvGet(env, 'prices', 10 * 60 * 1000) || await checkPrices(env, gear));
+    if (req.method === 'POST') return json(await kvGet(env, 'prices', 10 * 60 * 1000) || await checkPrices(env, wetGear));
     return json(await kvGet(env, 'prices') || {});
   }
   if (what === 'feed') {                     // GET geeft de geheime link, POST maakt een nieuwe
@@ -310,8 +314,8 @@ async function apiRoute(req, env, url) {
     return json({ url: `${url.origin}/cal/${secret}.ics` });
   }
   if (what === 'strava' && req.method === 'POST') {
-    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities','dash_acts2','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
-    if (key === 'get_gear') return json({ gear: await gear(env) });
+    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities2','dash_acts2','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
+    if (key === 'get_gear') return json({ gear: await wetGear(env) });
     if (key === 'search_activities') return json(await search(env, await req.json()));
     if (key === 'list_activities') return json(await listActivities(env, await req.json()));
     if (key === 'get_activity_performance') return json(await performance(env, await req.json()));
@@ -383,7 +387,7 @@ async function apiRoute(req, env, url) {
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(init(env.DB).then(() => checkPrices(env, gear)));
+    ctx.waitUntil(init(env.DB).then(() => checkPrices(env, wetGear)));
   },
   async fetch(req, env) {
     const url = new URL(req.url);

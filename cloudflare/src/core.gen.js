@@ -4,10 +4,19 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const DEF=[['p_chain',3000,0],['p_cassette',9000,0],['p_front',5000,0],['p_rear',3500,0],['p_pads',3000,0],['p_fluid',0,24]];
 /* referentiedatum voor het tijdsinterval: laatste onderhoud, anders de startdatum */
 function refDate(p){const l=p.log||[];return l.length?l[l.length-1].date:(p.sinceDate||null)}
-/* b = {km}, rate = km per week of null/-1 als onbekend, now = Date.now() */
+/* regen: ketting en remblokken slijten harder; elke natte km telt dan 1,5 keer (per onderdeel aan te passen) */
+const wetFactor=p=>p.wetx!=null&&p.wetx!==''?Math.max(1,+p.wetx||1):/^(?!.*(blad|ring|wiel))(?=.*(ketting|chain|remblok|brake pad))/i.test(p.name||'')?1.5:1;
+/* natte km binnen de laatste 'km' kilometers; rides = [[km,nat,jaar]], nieuwste eerst */
+function wetKm(rides,km){
+  let left=km,w=0;
+  for(const[d,wet]of rides||[]){if(left<=0)break;const x=Math.min(d,left);if(wet)w+=x;left-=x}
+  return w;
+}
+/* b = {km, wet?}, rate = km per week of null/-1 als onbekend, now = Date.now() */
 function info(p,b,rate,now=Date.now()){
   const kmOn=p.interval>0,used=Math.max(0,b.km-p.start);
-  const left=kmOn?p.interval-used:null;
+  const wet=wetKm(b.wet,used),extra=wet*(wetFactor(p)-1);
+  const left=kmOn?p.interval-used-extra:null;
   const kmR=kmOn?clamp(left/p.interval):1;
   const kmDays=kmOn&&left>0&&rate>0?Math.round(left/rate*7):null;
   let tDays=null,tR=1,due=null;
@@ -18,7 +27,7 @@ function info(p,b,rate,now=Date.now()){
   const over=(kmOn&&left<=0)||(tDays!=null&&tDays<=0);
   const cand=[kmDays,tDays].filter(x=>x!=null&&x>0);
   const days=over?0:cand.length?Math.min(...cand):null;
-  return{kmOn,used,left,kmR,kmDays,tDays,tR,due,over,days,limit:tDays!=null&&tR<kmR?'tijd':'km',r:Math.min(kmR,tR)};
+  return{kmOn,used,wet,extra,left,kmR,kmDays,tDays,tR,due,over,days,limit:tDays!=null&&tR<kmR?'tijd':'km',r:Math.min(kmR,tR)};
 }
 function levelOf(i){
   if(i.over)return 'late';

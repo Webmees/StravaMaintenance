@@ -40,8 +40,8 @@ export function findPrice(html, sku) {
 const DUE_KM = 500;
 export async function checkPrices(env, getGear) {
   let kmById = null;
-  try { kmById = new Map((await getGear(env)).map(g => [g.gear_id.id, g.total_distance / 1e3])); } catch (e) {}
-  const dueNow = p => !!kmById && p.interval > 0 && kmById.has(String(p.bike)) && info(p, { km: kmById.get(String(p.bike)) }, 0).left <= DUE_KM;
+  try { kmById = new Map((await getGear(env)).map(g => [g.gear_id.id, { km: g.total_distance / 1e3, wet: g.wet }])); } catch (e) {}
+  const dueNow = p => !!kmById && p.interval > 0 && kmById.has(String(p.bike)) && info(p, kmById.get(String(p.bike)), 0).left <= DUE_KM;
   const { results } = await env.DB.prepare('SELECT id, data FROM docs').all();
   const parts = results.filter(r => !r.id.startsWith('_')).map(r => ({ id: r.id, ...JSON.parse(r.data) }))
     .filter(p => usableUrl(p.shop) && dueNow(p)).slice(0, MAX_PARTS);
