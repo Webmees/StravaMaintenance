@@ -79,6 +79,7 @@ async def main():
             await pg.locator('.chip:text-is("2026")').first.click();await pg.wait_for_timeout(600)
             txt=await pg.locator('details:has(summary:text-is("Ritten met deze fiets"))').last.inner_text()
             check('km in de regen in 2026' in txt,f'{name}: regen per jaar bij ritten')
+            check('🌧' in txt,f'{name}: regenwolkje bij natte rit')
             check(not errs,f'{name}: geen fouten {errs}')
             await ctx.close()
         # foto-popup

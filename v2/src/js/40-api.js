@@ -19,6 +19,7 @@ async function loadPace(id){
 /* ---- natte km uit het weer dat Strava bij een rit geeft ---- */
 /* In Cloudflare levert de Worker b.wet al aan; zonder weergegevens blijft b.wet leeg */
 const WET_RE=/rain|drizzle|shower|thunder|sleet|snow|hail/i;
+const isWet=a=>a.sport_type!=='VirtualRide'&&WET_RE.test(a.weather?.condition||'');
 const wetSeen={};
 async function loadWet(b){
   if(b.wet||wetSeen[b.id])return;wetSeen[b.id]=true;
@@ -28,7 +29,7 @@ async function loadWet(b){
       const d=await call('search_activities',{bike_id:b.id,first:100,offset});
       d.activities.forEach(a=>{
         if(a.weather)weather=true;
-        const wet=a.sport_type!=='VirtualRide'&&WET_RE.test(a.weather?.condition||'');
+        const wet=isWet(a);
         rides.push([(a.summary.distance||0)/1000,wet?1:0,+String(a.start_local).slice(0,4)]);
       });
       if(!d.has_next_page)break;offset=d.next_offset;
@@ -44,7 +45,7 @@ async function loadRides(id){
   R.loading=true;R.error='';render();
   try{
     const d=await call('search_activities',{bike_id:id,first:50,offset:R.next});
-    d.activities.forEach(a=>R.items.push({id:a.id,name:a.name,date:a.start_local,km:(a.summary.distance||0)/1000}));
+    d.activities.forEach(a=>R.items.push({id:a.id,name:a.name,date:a.start_local,km:(a.summary.distance||0)/1000,wet:isWet(a)}));
     R.more=!!d.has_next_page;R.next=d.next_offset??R.next+50;
   }catch(e){R.error=t('rides_err')}
   R.loading=false;render();

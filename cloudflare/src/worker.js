@@ -113,8 +113,11 @@ async function search(env, args) {
   const first = Math.min(+args.first || 50, 100), offset = +args.offset || 0;
   const list = (await activities(env)).filter(a =>
     (!args.bike_id || a[4] === bare(args.bike_id)) && (!args.start_date_min || a[2] >= args.start_date_min));
+  /* natte ritten zoals de nattekilometerteller ze al heeft bepaald (zie wet.js) */
+  const wet = new Set((await env.DB.prepare('SELECT id FROM wet WHERE wet=1').all().catch(() => ({ results: [] }))).results.map(r => r.id));
   return {
-    activities: list.slice(offset, offset + first).map(a => ({ id: a[0], name: a[1], start_local: a[2], summary: { distance: a[3] } })),
+    activities: list.slice(offset, offset + first).map(a => ({ id: a[0], name: a[1], start_local: a[2], summary: { distance: a[3] },
+      weather: wet.has(String(a[0])) ? { condition: 'Rain' } : undefined })),
     has_next_page: offset + first < list.length,
     next_offset: offset + first,
   };

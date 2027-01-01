@@ -217,6 +217,7 @@ const D={
   wet_extra:['Door de regen telt {0} km extra mee voor het onderhoud.','Rain adds {0} km of extra wear towards service.'],
   wet_factor:['Regenfactor (1 = regen telt niet extra)','Rain factor (1 = rain adds nothing)'],
   wet_year:['{0} km in de regen in {1}','{0} km in the rain in {1}'],
+  rainy:['Regenrit','Rainy ride'],
   wet_pending:[' ({0} ritten nog te controleren)',' ({0} rides still to check)'],
   since_buy:['Sinds aankoop:','Since purchase:'],
   m_word:['onderhoud','service'],mtype:['Soort onderhoud, bijv. opladen (leeg = onderhoud)','Kind of service, e.g. charging (empty = service)'],
@@ -463,6 +464,7 @@ async function loadPace(id){
 /* ---- natte km uit het weer dat Strava bij een rit geeft ---- */
 /* In Cloudflare levert de Worker b.wet al aan; zonder weergegevens blijft b.wet leeg */
 const WET_RE=/rain|drizzle|shower|thunder|sleet|snow|hail/i;
+const isWet=a=>a.sport_type!=='VirtualRide'&&WET_RE.test(a.weather?.condition||'');
 const wetSeen={};
 async function loadWet(b){
   if(b.wet||wetSeen[b.id])return;wetSeen[b.id]=true;
@@ -472,7 +474,7 @@ async function loadWet(b){
       const d=await call('search_activities',{bike_id:b.id,first:100,offset});
       d.activities.forEach(a=>{
         if(a.weather)weather=true;
-        const wet=a.sport_type!=='VirtualRide'&&WET_RE.test(a.weather?.condition||'');
+        const wet=isWet(a);
         rides.push([(a.summary.distance||0)/1000,wet?1:0,+String(a.start_local).slice(0,4)]);
       });
       if(!d.has_next_page)break;offset=d.next_offset;
@@ -488,7 +490,7 @@ async function loadRides(id){
   R.loading=true;R.error='';render();
   try{
     const d=await call('search_activities',{bike_id:id,first:50,offset:R.next});
-    d.activities.forEach(a=>R.items.push({id:a.id,name:a.name,date:a.start_local,km:(a.summary.distance||0)/1000}));
+    d.activities.forEach(a=>R.items.push({id:a.id,name:a.name,date:a.start_local,km:(a.summary.distance||0)/1000,wet:isWet(a)}));
     R.more=!!d.has_next_page;R.next=d.next_offset??R.next+50;
   }catch(e){R.error=t('rides_err')}
   R.loading=false;render();
@@ -990,7 +992,9 @@ function ridesPanel(b){
     rd.append(el('p',t('wet_year',nl(wet),S.ridesYear)+(b.wetPending?t('wet_pending',nl(b.wetPending)):''),'sub'));
   }
   const top=Math.max(0,...shown.map(x=>x.km));
-  shown.forEach(x=>{const d=el('div',null,'entry ride'+(x.km===top?' longest':''));d.style.setProperty('--rc',gcol(top?x.km/top:0));d.append(el('div',x.name),el('p',`${fdate(x.date,{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString(loc(),{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(top?x.km/top:0));rd.append(d)});
+  shown.forEach(x=>{const d=el('div',null,'entry ride'+(x.km===top?' longest':''));d.style.setProperty('--rc',gcol(top?x.km/top:0));const nm=el('div',x.name);
+    if(x.wet){const w=el('span',' 🌧️');w.title=t('rainy');w.setAttribute('role','img');w.setAttribute('aria-label',t('rainy'));nm.append(w)}
+    d.append(nm,el('p',`${fdate(x.date,{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString(loc(),{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(top?x.km/top:0));rd.append(d)});
   if(R.error){const mb=el('button',t('retry'),'btn');mb.onclick=()=>ensureRides(b.id);rd.append(mb)}
   return rd;
 }

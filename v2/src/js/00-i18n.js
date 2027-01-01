@@ -37,6 +37,7 @@ const D={
   wet_extra:['Door de regen telt {0} km extra mee voor het onderhoud.','Rain adds {0} km of extra wear towards service.'],
   wet_factor:['Regenfactor (1 = regen telt niet extra)','Rain factor (1 = rain adds nothing)'],
   wet_year:['{0} km in de regen in {1}','{0} km in the rain in {1}'],
+  rainy:['Regenrit','Rainy ride'],
   wet_pending:[' ({0} ritten nog te controleren)',' ({0} rides still to check)'],
   since_buy:['Sinds aankoop:','Since purchase:'],
   m_word:['onderhoud','service'],mtype:['Soort onderhoud, bijv. opladen (leeg = onderhoud)','Kind of service, e.g. charging (empty = service)'],
