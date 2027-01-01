@@ -45,7 +45,7 @@ async function loadRides(id){
   R.loading=true;R.error='';render();
   try{
     const d=await call('search_activities',{bike_id:id,first:50,offset:R.next});
-    d.activities.forEach(a=>R.items.push({id:a.id,name:a.name,date:a.start_local,km:(a.summary.distance||0)/1000,wet:isWet(a)}));
+    d.activities.forEach(a=>R.items.push({id:a.id,name:a.name,date:a.start_local,km:(a.summary.distance||0)/1000,wet:isWet(a),place:String(a.location_summary||'').replace(/, (Netherlands|Nederland)$/,'')}));
     R.more=!!d.has_next_page;R.next=d.next_offset??R.next+50;
   }catch(e){R.error=t('rides_err')}
   R.loading=false;render();

@@ -80,6 +80,7 @@ async def main():
             txt=await pg.locator('details:has(summary:text-is("Ritten met deze fiets"))').last.inner_text()
             check('km in de regen in 2026' in txt,f'{name}: regen per jaar bij ritten')
             check('🌧' in txt,f'{name}: regenwolkje bij natte rit')
+            check(' - Zoetermeer' in txt and 'Netherlands' not in txt,f'{name}: plaats achter de rit')
             check(not errs,f'{name}: geen fouten {errs}')
             await ctx.close()
         # foto-popup
