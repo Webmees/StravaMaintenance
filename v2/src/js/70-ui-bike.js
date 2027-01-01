@@ -151,6 +151,10 @@ function ridesPanel(b){
   for(let y=y0;y>y0-5;y--){const c=el('button',String(y),'chip'+(y===S.ridesYear?' on':''));c.onclick=()=>{S.ridesYear=y;render();ensureRides(b.id)};ypick.append(c)}
   rd.append(el('p',t('rides_year'),'sub'),ypick,el('p',t('rides_show'),'sub'),pick);
   rd.append(el('p',t('rides_sum',nl(shown.length),nl(tot))+(R.loading?t('loading_s'):''),'sub'));
+  if(b.wet){
+    const wet=b.wet.reduce((s,r)=>s+(r[1]&&r[2]===S.ridesYear?r[0]:0),0);
+    rd.append(el('p',t('wet_year',nl(wet),S.ridesYear)+(b.wetPending?t('wet_pending',nl(b.wetPending)):''),'sub'));
+  }
   const top=Math.max(0,...shown.map(x=>x.km));
   shown.forEach(x=>{const d=el('div',null,'entry ride'+(x.km===top?' longest':''));d.style.setProperty('--rc',gcol(top?x.km/top:0));d.append(el('div',x.name),el('p',`${fdate(x.date,{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString(loc(),{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(top?x.km/top:0));rd.append(d)});
   if(R.error){const mb=el('button',t('retry'),'btn');mb.onclick=()=>ensureRides(b.id);rd.append(mb)}

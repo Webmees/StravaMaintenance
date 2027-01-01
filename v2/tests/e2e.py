@@ -73,7 +73,12 @@ async def main():
             check(cheap>=1,f'{name}: goedkopere prijs rood ({cheap})')
             # jaar en aantal chips
             yr=await pg.locator('.chip.on').all_inner_texts()
-            check(str(2026) in ' '.join(yr),f'{name}: huidig jaar gekozen')
+            import datetime
+            check(str(datetime.date.today().year) in ' '.join(yr),f'{name}: huidig jaar gekozen')
+            # regenkilometers bij de ritten volgen het gekozen jaar (de proefritten zijn uit 2026)
+            await pg.locator('.chip:text-is("2026")').first.click();await pg.wait_for_timeout(600)
+            txt=await pg.locator('details:has(summary:text-is("Ritten met deze fiets"))').last.inner_text()
+            check('km in de regen in 2026' in txt,f'{name}: regen per jaar bij ritten')
             check(not errs,f'{name}: geen fouten {errs}')
             await ctx.close()
         # foto-popup
