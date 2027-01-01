@@ -3,6 +3,7 @@
 import { info, dueDate } from './core.gen.js';
 import { checkPrices } from './prices.js';
 import { withWet } from './wet.js';
+import { knownPlaces, findPlaces } from './place.js';
 
 const COOKIE = 'fo_sessie';
 const SESSION_S = 60 * 60 * 24 * 30;
@@ -92,7 +93,7 @@ async function gear(env) {
   return out;
 }
 async function activities(env) {
-  const hit = await kvGet(env, 'activities2', FRESH_MS);
+  const hit = await kvGet(env, 'activities3', FRESH_MS);
   if (hit) return hit;
   const access = await accessToken(env);
   const all = [];
@@ -101,22 +102,29 @@ async function activities(env) {
     for (const a of list) if (a.gear_id?.startsWith('b'))
       all.push([String(a.id), a.name, a.start_date_local.replace('Z', ''), a.distance, bare(a.gear_id),
         ...(a.start_latlng?.length ? a.start_latlng.map(x => Math.round(x * 10) / 10) : [null, null]),
-        a.elapsed_time || a.moving_time || 0, !!a.trainer || a.sport_type === 'VirtualRide']);
+        a.elapsed_time || a.moving_time || 0, !!a.trainer || a.sport_type === 'VirtualRide',
+        a.start_latlng?.length ? a.start_latlng.map(x => x.toFixed(2)).join(',') : null]);   // plek voor de plaatsnaam, zie place.js
     if (list.length < 200) break;
   }
   all.sort((x, y) => y[2].localeCompare(x[2]));
-  await kvPut(env, 'activities2', all);
+  await kvPut(env, 'activities3', all);
   return all;
 }
 const wetGear = async env => withWet(env, await gear(env), await activities(env));
-async function search(env, args) {
+async function search(env, args, ctx) {
   const first = Math.min(+args.first || 50, 100), offset = +args.offset || 0;
   const list = (await activities(env)).filter(a =>
     (!args.bike_id || a[4] === bare(args.bike_id)) && (!args.start_date_min || a[2] >= args.start_date_min));
   /* natte ritten zoals de nattekilometerteller ze al heeft bepaald (zie wet.js) */
   const wet = new Set((await env.DB.prepare('SELECT id FROM wet WHERE wet=1').all().catch(() => ({ results: [] }))).results.map(r => r.id));
+  const page = list.slice(offset, offset + first);
+  /* alleen de ritten-tabel (50 per keer) zoekt plaatsnamen op, op de achtergrond */
+  const places = await knownPlaces(env).catch(() => new Map());
+  if (first === 50) ctx?.waitUntil(findPlaces(env, page.map(a => a[9]), places));
   return {
-    activities: list.slice(offset, offset + first).map(a => ({ id: a[0], name: a[1], start_local: a[2], summary: { distance: a[3] },
+    places_source: 'osm',
+    activities: page.map(a => ({ id: a[0], name: a[1], start_local: a[2], summary: { distance: a[3] },
+      location_summary: places.get(a[9]) || undefined,
       weather: wet.has(String(a[0])) ? { condition: 'Rain' } : undefined })),
     has_next_page: offset + first < list.length,
     next_offset: offset + first,
@@ -261,7 +269,7 @@ function fold(line) {
   return out;
 }
 async function feed(env) {
-  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities2','dash_acts3','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
+  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities3','dash_acts3','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
   const rides = await activities(env), bikes = await withWet(env, await gear(env), rides);
   const { results } = await env.DB.prepare('SELECT id, data FROM docs').all();
   const docs = results.map(r => ({ id: r.id, ...JSON.parse(r.data) }));
@@ -323,7 +331,7 @@ async function auth(req, env, url) {
 }
 
 const DOC_ID = /^[A-Za-z0-9_-]{1,64}$/;
-async function apiRoute(req, env, url) {
+async function apiRoute(req, env, url, ctx) {
   const id = await session(req, env);
   if (!id) return json({ error: 'niet_ingelogd' }, 401);
   if (req.method !== 'GET' && req.headers.get('origin') !== url.origin) return json({ error: 'herkomst' }, 403);
@@ -343,9 +351,9 @@ async function apiRoute(req, env, url) {
     return json({ url: `${url.origin}/cal/${secret}.ics` });
   }
   if (what === 'strava' && req.method === 'POST') {
-    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities2','dash_acts3','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
+    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities3','dash_acts3','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
     if (key === 'get_gear') return json({ gear: await wetGear(env) });
-    if (key === 'search_activities') return json(await search(env, await req.json()));
+    if (key === 'search_activities') return json(await search(env, await req.json(), ctx));
     if (key === 'list_activities') return json(await listActivities(env, await req.json()));
     if (key === 'get_activity_performance') return json(await performance(env, await req.json()));
     if (key === 'get_athlete_profile') return json({ weight: (await athlete(env)).weight });
@@ -418,7 +426,7 @@ export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(init(env.DB).then(() => checkPrices(env, wetGear)));
   },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (!env.STRAVA_CLIENT_ID || !env.STRAVA_CLIENT_SECRET)
       return new Response('Vul STRAVA_CLIENT_ID en STRAVA_CLIENT_SECRET in bij Settings > Variables and Secrets.', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } });
@@ -428,7 +436,7 @@ export default {
         const secret = await kvGet(env, 'feed');
         return secret && url.pathname === `/cal/${secret}.ics` ? await feed(env) : new Response('Niet gevonden', { status: 404 });
       }
-      return url.pathname.startsWith('/auth/') ? await auth(req, env, url) : await apiRoute(req, env, url);
+      return url.pathname.startsWith('/auth/') ? await auth(req, env, url) : await apiRoute(req, env, url, ctx);
     } catch (e) {
       if (!e.status) console.error(e);
       return json({ error: e.status ? e.message : 'serverfout' }, e.status || 500);

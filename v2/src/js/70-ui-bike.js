@@ -159,6 +159,7 @@ function ridesPanel(b){
   shown.forEach(x=>{const d=el('div',null,'entry ride'+(x.km===top?' longest':''));d.style.setProperty('--rc',gcol(top?x.km/top:0));const nm=el('div',x.name+(x.place?' - '+x.place:''));
     if(x.wet){const w=el('span',' 🌧️');w.title=t('rainy');w.setAttribute('role','img');w.setAttribute('aria-label',t('rainy'));nm.append(w)}
     d.append(nm,el('p',`${fdate(x.date,{day:'numeric',month:'short',year:'numeric'})}, ${x.km.toLocaleString(loc(),{minimumFractionDigits:1,maximumFractionDigits:1})} km`),rb(top?x.km/top:0));rd.append(d)});
+  if(R.osm&&shown.some(x=>x.place))rd.append(el('p','Plaatsnamen © OpenStreetMap','sub'));
   if(R.error){const mb=el('button',t('retry'),'btn');mb.onclick=()=>ensureRides(b.id);rd.append(mb)}
   return rd;
 }
