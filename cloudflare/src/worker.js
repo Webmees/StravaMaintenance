@@ -23,6 +23,7 @@ async function init(db) {
     'CREATE TABLE IF NOT EXISTS docs (id TEXT PRIMARY KEY, data TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, type TEXT NOT NULL, body BLOB NOT NULL)',
     'CREATE TABLE IF NOT EXISTS dash_power (id TEXT PRIMARY KEY, sport TEXT, year INTEGER, p60 REAL, p300 REAL, p1200 REAL, p3600 REAL)',
+    'CREATE TABLE IF NOT EXISTS dash_rain (id TEXT PRIMARY KEY, rain INTEGER)',
     'CREATE TABLE IF NOT EXISTS dash_docs (coll TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (coll, id))',
   ].map(s => db.prepare(s)));
   ready = true;
@@ -124,7 +125,7 @@ const SINCE = '2025-01-01';               // het dashboard kijkt vanaf 1 januari
 let memActs = null;
 async function dashActs(env) {
   if (memActs && Date.now() - memActs.at < FRESH_MS) return memActs.v;
-  let v = await kvGet(env, 'dash_acts2', FRESH_MS);
+  let v = await kvGet(env, 'dash_acts3', FRESH_MS);
   if (!v) {
     const access = await accessToken(env);
     const after = Math.floor(Date.parse(SINCE + 'T00:00:00Z') / 1000) - 86400;
@@ -132,14 +133,14 @@ async function dashActs(env) {
     for (let page = 1; page <= MAX_PAGES; page++) {
       const list = await strava(env, access, `/athlete/activities?per_page=200&page=${page}&after=${after}`);
       for (const a of list) v.push({
-        id: String(a.id), name: a.name, sport: a.sport_type || a.type, gear: a.gear_id ? bare(a.gear_id) : null, start: String(a.start_date_local).replace('Z', ''),
+        id: String(a.id), name: a.name, sport: a.sport_type || a.type, gear: a.gear_id ? bare(a.gear_id) : null, ll: a.start_latlng?.length ? a.start_latlng : null, start: String(a.start_date_local).replace('Z', ''),
         km: (a.distance || 0) / 1000, hm: a.total_elevation_gain || 0, s: a.moving_time || 0, effort: a.suffer_score ?? null,
         watts: a.average_watts ?? null, device: !!a.device_watts, hr: a.average_heartrate ?? null, hasHr: !!a.has_heartrate,
       });
       if (list.length < 200) break;
     }
     v.sort((x, y) => y.start.localeCompare(x.start));
-    await kvPut(env, 'dash_acts2', v);
+    await kvPut(env, 'dash_acts3', v);
   }
   memActs = { at: Date.now(), v };
   return v;
@@ -190,14 +191,39 @@ async function bestEfforts(env) {
   }
   return { efforts: [...best.values()], pending: rides.filter(a => !done.has(a.id)).length };
 }
+/* regen tijdens een rit: uurlijkse neerslag van Open-Meteo op de startplek, over de duur van de rit */
+async function rainFor(env, a) {
+  const hit = await env.DB.prepare('SELECT rain FROM dash_rain WHERE id=?').bind(a.id).first();
+  if (hit) return !!hit.rain;
+  if (!a.ll || !/Ride$/.test(a.sport)) return false;
+  const base = env.WEATHER_BASE || 'https://api.open-meteo.com';
+  const day = a.start.slice(0, 10);
+  const r = await fetch(`${base}/v1/forecast?latitude=${a.ll[0]}&longitude=${a.ll[1]}&hourly=precipitation&timezone=auto&start_date=${day}&end_date=${day}`)
+    .catch(() => null);
+  const d = r && r.ok ? await r.json().catch(() => null) : null;
+  if (!d?.hourly?.time) {                       // archief kan een paar dagen achterlopen: dan geen oordeel opslaan
+    const old = Date.now() - Date.parse(a.start) > 7 * 86400e3;
+    if (old) await env.DB.prepare('INSERT OR REPLACE INTO dash_rain (id,rain) VALUES (?,0)').bind(a.id).run();
+    return false;
+  }
+  const from = Date.parse(a.start.slice(0, 13) + ':00:00Z'), to = Date.parse(a.start) + (a.s || 0) * 1000;
+  let mm = 0;
+  d.hourly.time.forEach((t, i) => { const h = Date.parse(t + ':00Z'); if (h >= from && h <= to) mm += d.hourly.precipitation[i] || 0; });
+  const rain = mm >= 0.3;
+  await env.DB.prepare('INSERT OR REPLACE INTO dash_rain (id,rain) VALUES (?,?)').bind(a.id, rain ? 1 : 0).run();
+  return rain;
+}
 async function listActivities(env, args) {
   const first = Math.min(Math.max(+args.first || 100, 1), 200), offset = Math.max(+args.after || 0, 0);
   const from = args.range_start ? String(args.range_start) : '';
   const all = (await dashActs(env)).filter(a => !from || a.start >= from);
   const next = offset + first;
+  const rain = new Map();
+  if (offset === 0) for (const a of all.slice(0, 15)) rain.set(a.id, await rainFor(env, a));   // alleen de nieuwste ritten (de tabel 'Laatste fietsritten')
   return {
     activities: all.slice(offset, next).map(a => ({ id: a.id, name: a.name, sport_type: a.sport, start_local: a.start,
-      summary: { distance: a.km, elevation_gain: a.hm, moving_time: a.s, relative_effort: a.effort } })),
+      summary: { distance: a.km, elevation_gain: a.hm, moving_time: a.s, relative_effort: a.effort },
+      weather: rain.get(a.id) ? { condition: 'Rain' } : undefined })),
     has_next_page: next < all.length,
     end_cursor: String(next),
   };
@@ -232,7 +258,7 @@ function fold(line) {
   return out;
 }
 async function feed(env) {
-  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities2','dash_acts2','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
+  await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities2','dash_acts3','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
   const rides = await activities(env), bikes = await withWet(env, await gear(env), rides);
   const { results } = await env.DB.prepare('SELECT id, data FROM docs').all();
   const docs = results.map(r => ({ id: r.id, ...JSON.parse(r.data) }));
@@ -314,7 +340,7 @@ async function apiRoute(req, env, url) {
     return json({ url: `${url.origin}/cal/${secret}.ics` });
   }
   if (what === 'strava' && req.method === 'POST') {
-    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities2','dash_acts2','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
+    await env.DB.prepare("DELETE FROM kv WHERE k IN ('gear','activities2','dash_acts3','athlete') AND at < ?").bind(Date.now() - MAX_MS).run();
     if (key === 'get_gear') return json({ gear: await wetGear(env) });
     if (key === 'search_activities') return json(await search(env, await req.json()));
     if (key === 'list_activities') return json(await listActivities(env, await req.json()));

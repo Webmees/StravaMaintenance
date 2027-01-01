@@ -33,6 +33,7 @@ Strava-API-app (één callback-domein), dezelfde `STRAVA_CLIENT_ID` en `STRAVA_C
 - Vermogensrecords (beste 1, 5, 20 en 60 minuten per jaar, per fiets: Filante en Rave) rekent de Worker zelf uit de vermogensdata
   per rit (tabel `dash_power`). Per rit is dat één Strava-verzoek. De eerste keer kan dat langer duren of stoppen bij
   de Strava-limiet (ca. 100 verzoeken per 15 minuten); de volgende keer gaat het verder waar het bleef.
+- Het regenwolkje bij de laatste 15 ritten komt van Open-Meteo (neerslag op de startplek tijdens de rit); Strava geeft het weer niet via de gewone API.
 - Verschil met de Claude-versie: de inspanning (relative effort) komt uit `suffer_score` van Strava en kan ontbreken.
   Ritten worden 30 minuten bewaard om de Strava-limiet te sparen.
 - Het Client Secret komt alleen in Cloudflare (Variables and Secrets), nooit in GitHub.
