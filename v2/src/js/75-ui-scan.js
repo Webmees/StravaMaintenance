@@ -59,6 +59,16 @@ async function scanSave(b){
   }catch(e){sc.busy=false;sc.msg=t('save_fail')}
   render();
 }
+/* kilometers na de bondatum, voor nieuwe onderdelen; werkt de regels op het scherm bij */
+const scanKmText=sc=>sc.after==null?t('scan_km_load'):sc.after<0?t('scan_km_fail'):t('scan_km',nl(sc.after));
+async function scanKm(b,sc){
+  const day=scanDay(sc.date);
+  if(!day||sc.afterDay===day)return;
+  sc.afterDay=day;sc.after=null;
+  const show=()=>document.querySelectorAll('.scan-km').forEach(x=>x.textContent=scanKmText(sc));show();
+  let km;try{km=day<isoDay()?await kmAfter(b.id,day):0}catch(e){km=-1}
+  if(sc.afterDay===day){sc.after=km;show()}
+}
 /* invoerveld dat zijn waarde in de scan bewaart, zodat opnieuw tekenen niets wist */
 function bound(obj,key,label,type){
   const l=el('label',label),i=el('input');i.type=type||'text';i.value=obj[key];
@@ -80,7 +90,8 @@ function scanBox(b){
   if(sc.msg){const m=el('p',sc.msg,'sub');m.setAttribute('role','status');box.append(m)}
   if(!sc.rows)return box;
   box.append(el('p',t('scan_check'),'sub'));
-  const top=el('div',null,'edit');top.append(bound(sc,'date',t('scan_date'),'date'),bound(sc,'shop',t('shop')));box.append(top);
+  const top=el('div',null,'edit'),dl=bound(sc,'date',t('scan_date'),'date');
+  dl.querySelector('input').onchange=()=>scanKm(b,sc);top.append(dl,bound(sc,'shop',t('shop')));box.append(top);
   const parts=S.parts.filter(p=>p.bike===b.id);
   sc.rows.forEach(r=>{
     const d=el('div',null,'entry'),head=el('button',r.on?t('scan_on'):t('scan_off'),'chip'+(r.on?' on':''));
@@ -89,7 +100,7 @@ function scanBox(b){
     if(r.on){
       const f=el('div',null,'edit');
       f.append(choice(r,'target',t('scan_part'),[['',t('new_part')],...parts.map(p=>[p.id,p.name+(p.gear?' - '+p.gear:'')])]));
-      if(!r.target)f.append(bound(r,'name',t('part_name')),bound(r,'km',t('km_int'),'number'),bound(r,'mo',t('mo_int'),'number'));
+      if(!r.target)f.append(bound(r,'name',t('part_name')),bound(r,'km',t('km_int'),'number'),bound(r,'mo',t('mo_int'),'number'),el('p',scanKmText(sc),'sub wide scan-km'));
       f.append(choice(r,'mode',t('scan_mode'),[['info',t('scan_info')],['log',t('scan_log')]]));
       if(r.mode==='log')f.append(bound(r,'what',t('what_done')),choice(r,'by',t('e_by'),[['zelf',t('by_self')],['specialist',t('by_pro')]]));
       f.append(bound(r,'gear',t('gear')),bound(r,'spec',t('spec')),bound(r,'sku',t('sku')),bound(r,'price',t('price'),'number'));
@@ -99,5 +110,5 @@ function scanBox(b){
   });
   const act=el('div',null,'edit'),ok=el('button',t('scan_save'),'btn main'),no=el('button',t('cancel'),'btn');
   ok.disabled=no.disabled=!!sc.busy;ok.onclick=()=>scanSave(b);no.onclick=()=>{S.scan=null;render()};
-  act.append(ok,no);box.append(act);return box;
+  act.append(ok,no);box.append(act);scanKm(b,sc);return box;
 }
