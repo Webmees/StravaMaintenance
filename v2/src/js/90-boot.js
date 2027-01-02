@@ -11,7 +11,7 @@
   if(!S.allBikes.length){say(t('no_bikes'));return}
   $('msg').replaceChildren();applyPrefs();render();
   use('assets').then(x=>{S.assets=x;render()}).catch(()=>{});
-  use('sample').then(x=>{S.smp=x;render()}).catch(()=>{});
+  use('sample').then(async x=>{S.smp=x;render();S.canScan=!!(await x?.limits?.())?.images;render()}).catch(()=>{});
   use('downloads').then(x=>{S.dl=x;render()}).catch(()=>{});
   const db=await use('db'),user=await use('user');
   const uid=user&&await user.id();

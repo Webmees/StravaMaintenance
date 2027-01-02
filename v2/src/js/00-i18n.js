@@ -108,6 +108,18 @@ const D={
   ev_time:['Tijdsinterval: {0} maanden (uiterlijk {1})','Time interval: {0} months (no later than {1})'],
   ev_est:['Geschatte datum op basis van je ritten van de laatste 90 dagen.','Estimated date based on your rides of the last 90 days.'],
   ev_auto:[' Automatisch bijgewerkt door Fietsonderhoud.',' Updated automatically by Bike maintenance.'],
+  /* bon scannen */
+  scan_btn:['Bon scannen','Scan receipt'],scan_busy:['De bon wordt gelezen… dit kan een minuut duren.','Reading the receipt… this can take a minute.'],
+  scan_none:['Geen onderdelen of onderhoud gevonden. Probeer een scherpere foto.','No parts or service found. Try a sharper photo.'],
+  scan_fail:['De bon lezen lukte niet. Probeer het opnieuw.','Reading the receipt failed. Try again.'],
+  scan_denied:['Je hebt geen toestemming gegeven om de foto te lezen.','You did not allow reading the photo.'],
+  scan_check:['Controleer de gegevens. Er is nog niets opgeslagen.','Check the details. Nothing has been saved yet.'],
+  scan_date:['Datum van de bon','Receipt date'],scan_on:['Wordt opgeslagen','Will be saved'],scan_off:['Overslaan','Skipped'],
+  scan_part:['Onderdeel','Part'],scan_mode:['Wat opslaan','What to save'],
+  scan_info:['Alleen gegevens en prijs','Details and price only'],scan_log:['Onderhoud (teller opnieuw)','Service (counter restarts)'],
+  scan_save:['Opslaan','Save'],scan_saving:['Opslaan…','Saving…'],scan_ok:['Opgeslagen: {0} regel(s).','Saved: {0} line(s).'],
+  scan_pick:['Kies minstens één regel.','Choose at least one line.'],
+  scan_need:['Vul bij een nieuw onderdeel de naam en een interval (km of maanden) in.','For a new part, enter a name and an interval (km or months).'],
   /* instellingen */
   settings:['Instellingen','Settings'],language:['Taal','Language'],bikes_shown:['Fietsen tonen','Bikes to show'],shown:['Zichtbaar','Shown'],hidden:['Verborgen','Hidden'],
   photo:['Foto','Photo'],photo_up:['Foto kiezen','Choose photo'],photo_del:['Standaard','Default'],photo_fail:['Foto uploaden lukte niet.','Photo upload failed.']

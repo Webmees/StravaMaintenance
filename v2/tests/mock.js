@@ -31,6 +31,7 @@ window.claude={use:async n=>({
  db:{collection:()=>({doc:id=>({get:async()=>({exists:!!store[id],data:()=>store[id]}),set:async d=>{store[id]=d;fire()},update:async d=>{store[id]={...store[id],...d};fire()},delete:async()=>{delete store[id];fire()}}),onSnapshot:(cb)=>{listeners.push(cb);setTimeout(()=>cb(snap()),20)}})},
  user:{id:async()=>'u1'},
  downloads:{save:async()=>({status:'saved'})},
- sample:Object.assign(async()=>({text:''}),{json:async(p,o)=>{window.__calls=(window.__calls||0)+1;window.__opts=o;const items=JSON.parse(p.slice(p.indexOf('[{"id"')));return items.map((x,i)=>({id:x.id,shop_price:x.shop_url?31.5:null,other_price:i%2?9.99:1500,other_url:i==1?'https://shop.example/print/x':'https://shop.example/'+i,other_shop:'x'}))}})
+ sample:Object.assign(async()=>({text:''}),{limits:async()=>({images:{maxPerCall:1}}),json:async(p,o)=>{window.__calls=(window.__calls||0)+1;window.__opts=o;
+ if(o&&o.images)return{soort:'reparatie',datum:'2026-12-20',winkel:'Fietswinkel Test',regels:[{part_id:'a',naam:'Ketting',merk_model:'Shimano CN-M8100',prijs:39.95,werk:'Ketting vervangen'},{part_id:'bestaat-niet',naam:'Stuurlint',prijs:15,werk:'Stuurlint vervangen'}]};const items=JSON.parse(p.slice(p.indexOf('[{"id"')));return items.map((x,i)=>({id:x.id,shop_price:x.shop_url?31.5:null,other_price:i%2?9.99:1500,other_url:i==1?'https://shop.example/print/x':'https://shop.example/'+i,other_shop:'x'}))}})
 }[n]??null)};
 })();

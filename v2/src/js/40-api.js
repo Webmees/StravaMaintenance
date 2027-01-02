@@ -201,7 +201,7 @@ async function priceCheck(){
   S.pcBusy=false;render();
 }
 /* ---- foto's ---- */
-function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>no(new Error('img'));i.onload=()=>{const k=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.85)};i.src=u})}
+function shrink(f,max=1400){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onerror=()=>no(new Error('img'));i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.85)};i.src=u})}
 async function setPhoto(b,f){
   try{const blob=await shrink(f),r=await S.assets.upload(blob);savePrefs({photos:{...(S.prefs.photos||{}),[b.id]:r.url}})}catch(e){say(t('photo_fail'))}
 }

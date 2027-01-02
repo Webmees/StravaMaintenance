@@ -3,7 +3,7 @@ const DEFAULT_HIDDEN=['17547752'];
 const PHOTOS={'16877010':'filante.jpg','13689077':'rave.jpg'};
 const S={allBikes:[],bikes:[],parts:[],prefs:{},calCfg:{on:false},pcCfg:{},pace:{},rides:{},loaded:false,col:null,mcp:null,dl:null,smp:null,assets:null,
   cur:null,sel:null,logOpen:false,ridesOpen:false,priceOpen:false,setOpen:false,ridesShow:25,logShow:10,ridesYear:new Date().getFullYear(),
-  editEntry:null,pcBusy:false,pcMsg:'',calStatus:'',calFailed:false,syncing:false};
+  editEntry:null,scan:null,canScan:false,pcBusy:false,pcMsg:'',calStatus:'',calFailed:false,syncing:false};
 const wide=matchMedia('(min-width:640px)');wide.onchange=()=>render();
 const hiddenIds=()=>S.prefs.hidden??DEFAULT_HIDDEN;
 const photoOf=id=>(S.prefs.photos&&S.prefs.photos[id])||PHOTOS[id];
