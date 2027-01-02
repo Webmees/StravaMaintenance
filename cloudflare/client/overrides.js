@@ -35,3 +35,12 @@ function calBox(){
   box.append(pc,st);
   return box;
 }
+
+/* Bon scannen gaat in Cloudflare via de eigen Worker (Workers AI) */
+S.canScan=true;
+async function readBill(prompt,blob){
+  const image=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(blob)});
+  const r=await fetch('/api/scan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,image})});
+  if(!r.ok)throw Object.assign(new Error('scan '+r.status),{code:r.status===429?'limit':'fail'});
+  return r.json();
+}

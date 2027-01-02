@@ -236,6 +236,7 @@ const D={
   scan_btn:['Bon scannen','Scan receipt'],scan_busy:['De bon wordt gelezen… dit kan een minuut duren.','Reading the receipt… this can take a minute.'],
   scan_none:['Geen onderdelen of onderhoud gevonden. Probeer een scherpere foto.','No parts or service found. Try a sharper photo.'],
   scan_fail:['De bon lezen lukte niet. Probeer het opnieuw.','Reading the receipt failed. Try again.'],
+  scan_limit:['De gratis daglimiet is bereikt. Probeer het morgen opnieuw.','The free daily limit is reached. Try again tomorrow.'],
   scan_denied:['Je hebt geen toestemming gegeven om de foto te lezen.','You did not allow reading the photo.'],
   scan_check:['Controleer de gegevens. Er is nog niets opgeslagen.','Check the details. Nothing has been saved yet.'],
   scan_date:['Datum van de bon','Receipt date'],scan_on:['Wordt opgeslagen','Will be saved'],scan_off:['Overslaan','Skipped'],
@@ -987,7 +988,7 @@ function bikeView(v,b){
     const s=el('button',t('add_std'),'btn main');
     s.onclick=()=>{s.disabled=true;DEF.forEach(([name,interval,months])=>put(newId(),{bike:b.id,name:t(name),interval,months,start:b.km,...(months>0?{sinceDate:isoDay()}:{})}))};list.append(s);
   }
-  if(S.smp&&S.canScan)v.append(scanBox(b));
+  if(S.canScan)v.append(scanBox(b));
   const cols=el('div',null,wide.matches&&chosen?'cols':'');
   cols.append(list);if(chosen&&wide.matches)cols.append(detail(chosen,b));v.append(cols);
   const pb=priceBox(b);if(pb)v.append(pb);
@@ -1017,18 +1018,20 @@ function scanRows(res,parts){
       gear:str(r.merk_model),spec:str(r.maat),sku:str(r.artikelnummer),price:+r.prijs>0&&+r.prijs<20000?Math.round(+r.prijs*100)/100:'',km:3000,mo:0};
   });
 }
+/* In Cloudflare vervangt client/overrides.js deze functie */
+function readBill(prompt,blob){return S.smp.json(prompt,{images:[blob],cache:false})}
 async function scanBill(b,file){
   const S1=S.scan={bike:b.id,busy:true,msg:t('scan_busy')};render();
   try{
     const parts=S.parts.filter(p=>p.bike===b.id);
     const blob=await shrink(file,2000);
-    const res=await S.smp.json(SCAN_PROMPT+JSON.stringify(parts.map(p=>({id:p.id,naam:p.name,merk_model:p.gear||null}))),{images:[blob],cache:false});
+    const res=await readBill(SCAN_PROMPT+JSON.stringify(parts.map(p=>({id:p.id,naam:p.name,merk_model:p.gear||null}))),blob);
     const rows=scanRows(res,parts);
     if(S.scan!==S1)return;
     S.scan=rows.length?{bike:b.id,rows,date:scanDay(res.datum),shop:str(res.winkel)}:{bike:b.id,msg:t('scan_none')};
   }catch(e){
     if(S.scan!==S1)return;
-    S.scan={bike:b.id,msg:e&&e.code==='not_granted'?t('scan_denied'):t('scan_fail')};
+    S.scan={bike:b.id,msg:e&&e.code==='not_granted'?t('scan_denied'):e&&e.code==='limit'?t('scan_limit'):t('scan_fail')};
   }
   render();
 }
@@ -1119,7 +1122,7 @@ function scanBox(b){
   if(!S.allBikes.length){say(t('no_bikes'));return}
   $('msg').replaceChildren();applyPrefs();render();
   use('assets').then(x=>{S.assets=x;render()}).catch(()=>{});
-  use('sample').then(async x=>{S.smp=x;render();S.canScan=!!(await x?.limits?.())?.images;render()}).catch(()=>{});
+  use('sample').then(async x=>{S.smp=x;render();if(x?.limits){S.canScan=!!(await x.limits())?.images;render()}}).catch(()=>{});
   use('downloads').then(x=>{S.dl=x;render()}).catch(()=>{});
   const db=await use('db'),user=await use('user');
   const uid=user&&await user.id();

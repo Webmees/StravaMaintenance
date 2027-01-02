@@ -3,6 +3,7 @@
 import { info, dueDate } from './core.gen.js';
 import { checkPrices } from './prices.js';
 import { withWet } from './wet.js';
+import { readBill } from './scan.js';
 import { knownPlaces, findPlaces } from './place.js';
 
 const COOKIE = 'fo_sessie';
@@ -407,6 +408,10 @@ async function apiRoute(req, env, url, ctx) {
     }
     if (stmts.length) await env.DB.batch(stmts);
     return json({ count: stmts.length });
+  }
+  if (what === 'scan' && req.method === 'POST') {
+    const r = await readBill(env, await req.json().catch(() => ({})));
+    return json(r.data ? r.data : { error: r.error }, r.status || 200);
   }
   if (what === 'photos') {
     if (req.method === 'POST') {

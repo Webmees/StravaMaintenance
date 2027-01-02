@@ -35,6 +35,7 @@ Strava-API-app (één callback-domein), dezelfde `STRAVA_CLIENT_ID` en `STRAVA_C
   de Strava-limiet (ca. 100 verzoeken per 15 minuten); de volgende keer gaat het verder waar het bleef.
 - Het regenwolkje bij de laatste 15 ritten komt van Open-Meteo (neerslag op de startplek tijdens de rit); Strava geeft het weer niet via de gewone API.
 - Plaatsnaam bij ritten met een fiets: via OpenStreetMap (Nominatim). Verstuurd wordt een afgeronde startplek (ca. 1 km); elke plek wordt één keer opgezocht, hooguit 10 per keer.
+- Bon scannen: de foto wordt gelezen door Workers AI (Llama 4 Scout) binnen je eigen Cloudflare-account en niet bewaard. Gratis tot 10.000 neurons per dag.
 - Verschil met de Claude-versie: de inspanning (relative effort) komt uit `suffer_score` van Strava en kan ontbreken.
   Ritten worden 30 minuten bewaard om de Strava-limiet te sparen.
 - Het Client Secret komt alleen in Cloudflare (Variables and Secrets), nooit in GitHub.

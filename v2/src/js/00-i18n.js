@@ -112,6 +112,7 @@ const D={
   scan_btn:['Bon scannen','Scan receipt'],scan_busy:['De bon wordt gelezen… dit kan een minuut duren.','Reading the receipt… this can take a minute.'],
   scan_none:['Geen onderdelen of onderhoud gevonden. Probeer een scherpere foto.','No parts or service found. Try a sharper photo.'],
   scan_fail:['De bon lezen lukte niet. Probeer het opnieuw.','Reading the receipt failed. Try again.'],
+  scan_limit:['De gratis daglimiet is bereikt. Probeer het morgen opnieuw.','The free daily limit is reached. Try again tomorrow.'],
   scan_denied:['Je hebt geen toestemming gegeven om de foto te lezen.','You did not allow reading the photo.'],
   scan_check:['Controleer de gegevens. Er is nog niets opgeslagen.','Check the details. Nothing has been saved yet.'],
   scan_date:['Datum van de bon','Receipt date'],scan_on:['Wordt opgeslagen','Will be saved'],scan_off:['Overslaan','Skipped'],

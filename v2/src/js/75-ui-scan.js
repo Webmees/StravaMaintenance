@@ -11,18 +11,20 @@ function scanRows(res,parts){
       gear:str(r.merk_model),spec:str(r.maat),sku:str(r.artikelnummer),price:+r.prijs>0&&+r.prijs<20000?Math.round(+r.prijs*100)/100:'',km:3000,mo:0};
   });
 }
+/* In Cloudflare vervangt client/overrides.js deze functie */
+function readBill(prompt,blob){return S.smp.json(prompt,{images:[blob],cache:false})}
 async function scanBill(b,file){
   const S1=S.scan={bike:b.id,busy:true,msg:t('scan_busy')};render();
   try{
     const parts=S.parts.filter(p=>p.bike===b.id);
     const blob=await shrink(file,2000);
-    const res=await S.smp.json(SCAN_PROMPT+JSON.stringify(parts.map(p=>({id:p.id,naam:p.name,merk_model:p.gear||null}))),{images:[blob],cache:false});
+    const res=await readBill(SCAN_PROMPT+JSON.stringify(parts.map(p=>({id:p.id,naam:p.name,merk_model:p.gear||null}))),blob);
     const rows=scanRows(res,parts);
     if(S.scan!==S1)return;
     S.scan=rows.length?{bike:b.id,rows,date:scanDay(res.datum),shop:str(res.winkel)}:{bike:b.id,msg:t('scan_none')};
   }catch(e){
     if(S.scan!==S1)return;
-    S.scan={bike:b.id,msg:e&&e.code==='not_granted'?t('scan_denied'):t('scan_fail')};
+    S.scan={bike:b.id,msg:e&&e.code==='not_granted'?t('scan_denied'):e&&e.code==='limit'?t('scan_limit'):t('scan_fail')};
   }
   render();
 }

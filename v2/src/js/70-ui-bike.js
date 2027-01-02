@@ -195,7 +195,7 @@ function bikeView(v,b){
     const s=el('button',t('add_std'),'btn main');
     s.onclick=()=>{s.disabled=true;DEF.forEach(([name,interval,months])=>put(newId(),{bike:b.id,name:t(name),interval,months,start:b.km,...(months>0?{sinceDate:isoDay()}:{})}))};list.append(s);
   }
-  if(S.smp&&S.canScan)v.append(scanBox(b));
+  if(S.canScan)v.append(scanBox(b));
   const cols=el('div',null,wide.matches&&chosen?'cols':'');
   cols.append(list);if(chosen&&wide.matches)cols.append(detail(chosen,b));v.append(cols);
   const pb=priceBox(b);if(pb)v.append(pb);
