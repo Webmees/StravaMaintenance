@@ -81,8 +81,8 @@ const D={
   pc_h:['Prijzen controleren','Price check'],pc_btn:['Controleer prijzen nu','Check prices now'],
   pc_busy:['Prijzen worden gecontroleerd… dit kan een minuut duren.','Checking prices… this can take a minute.'],
   pc_done:['Prijzen gecontroleerd om {0}. {1} bijgewerkt.','Prices checked at {0}. {1} updated.'],
-  pc_last:['Laatst gecontroleerd: {0}. De prijzen worden elke dag automatisch gecontroleerd.','Last checked: {0}. Prices are checked automatically every day.'],
-  pc_never:['De prijzen worden elke dag automatisch gecontroleerd, voor onderdelen met merk en model.','Prices are checked automatically every day, for parts with a brand and model.'],
+  pc_last:['Laatst gecontroleerd: {0}. Controleren doe je met de knop.','Last checked: {0}. Use the button to check.'],
+  pc_never:['Controleer de prijzen met de knop, voor onderdelen met merk en model.','Use the button to check prices, for parts with a brand and model.'],
   pc_denied:['Je hebt geen toestemming gegeven voor het controleren van prijzen.','You did not allow the price check.'],
   pc_fail:['Prijzen controleren lukte niet. Probeer het later opnieuw.','The price check failed. Try again later.'],
   /* agenda */
